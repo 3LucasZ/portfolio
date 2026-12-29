@@ -1,7 +1,6 @@
 export const profile = {
   name: 'Lucas Zheng',
   headline: 'Systems & AI infrastructure engineer',
-  location: 'Berkeley, California',
   intro: 'I study computer science at UC Berkeley and work on making software faster, from CPU kernels to model serving. I also build games and tools for birders.',
   about: [
     'I like problems that make me look one layer deeper. At Nexthop that meant following dropped packets through an ASIC. In a photography project it meant figuring out why three exposures of the same scene refused to line up.',

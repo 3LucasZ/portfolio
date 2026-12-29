@@ -59,10 +59,6 @@ function footer(view) {
   </footer>`;
 }
 
-function photoCredit(view) {
-  return `Photo by ${view.ref(kingfisherCredit.source, kingfisherCredit.name)} · ${view.ref(kingfisherCredit.license, 'CC BY-SA 4.0')}`;
-}
-
 function photo(view, item, options = {}) {
   return `<figure class="media-figure">
     <div class="media-image">${view.img(item.image, item.alt, options)}</div>
@@ -90,7 +86,7 @@ function benchmark() {
   const reduction = Math.round((1 - latency.tuned / latency.baseline) * 100);
   return `<figure class="benchmark media-figure">
     <div class="benchmark-panel">
-      <div class="bench-head"><span class="eyebrow">${escape(latency.label)}</span><span class="bench-chip">TRAINIUM2</span></div>
+      <div class="bench-head eyebrow">${escape(latency.label)}</div>
       <div class="bench-metric"><strong>${reduction}%</strong><span>lower latency</span></div>
       <div class="bench-bars">
         ${[['Baseline', latency.baseline], ['Wider tile', latency.tuned]].map(([label, value]) => `<div class="bench-row">
@@ -123,16 +119,21 @@ function fieldhaven(view, eager = false) {
       ${view.img('projects/fieldhaven.webp', 'A belted kingfisher perched on a stump', {eager,className:'bird-photo'})}
       ${view.img('projects/fieldhaven-museum.webp', 'The Fieldhaven Museum screen showing bird collections', {eager,className:'bird-ui'})}
     </div>
-    <figcaption>${photoCredit(view)}</figcaption>
   </figure>`;
+}
+
+function fieldhavenCredit(view) {
+  return `<details class="image-credit">
+    <summary>Image credit</summary>
+    <p>Belted kingfisher by ${view.ref(kingfisherCredit.source, kingfisherCredit.name)}. ${view.ref(kingfisherCredit.license, 'CC BY-SA 4.0')}. Cropped for display.</p>
+  </details>`;
 }
 
 function processor(view, linked) {
   const project = get('risc-v');
-  return `<figure class="processor media-figure">
-    <div class="processor-mat">
+  const plate = `<div class="processor-mat">
       <div class="processor-plate">
-        <div class="plate-header eyebrow"><span>RISC-V · PHYSICAL DESIGN</span><span>SKY130</span></div>
+        <div class="plate-header eyebrow">RISC-V floorplan ${linked ? arrow() : ''}</div>
         <div class="plate-body">
           <div class="silicon">${view.img(layout.image, layout.alt, { eager: true, size: [1000,1330] })}</div>
           <div class="plate-details">
@@ -142,9 +143,10 @@ function processor(view, linked) {
           </div>
         </div>
       </div>
-    </div>
-    <figcaption><span><strong>Physical floorplan</strong> · ${linked ? 'RISC-V coursework' : 'SRAM macros inside the pad ring'}</span>
-    ${linked ? view.ref(work(project), 'Read the study', 'text-link', '↗') : ''}</figcaption>
+    </div>`;
+  return `<figure class="processor media-figure">
+    ${linked ? `<a class="processor-link" href="${view.href(work(project))}" aria-label="Read the RISC-V case study">${plate}</a>` :
+      `${plate}<figcaption>${escape(layout.caption)}</figcaption>`}
   </figure>`;
 }
 
@@ -179,7 +181,6 @@ function home(view) {
   return `<main id="main" class="wrap home">
     <section class="hero" aria-labelledby="intro">
       <div class="hero-copy">
-        <p class="eyebrow hero-kicker">${escape(profile.location)}</p>
         <h1 id="intro">Lucas <em>Zheng</em></h1>
         <p class="hero-focus">${escape(profile.headline)}</p>
         <p class="hero-intro">${escape(profile.intro)}</p>
@@ -190,7 +191,7 @@ function home(view) {
 
     ${current.map(project => `<a class="current" href="${view.href(work(project))}">
       <span class="current-status eyebrow"><i aria-hidden="true"></i>${escape(project.status)}</span>
-      <strong>${escape(project.title)}</strong><span class="current-more">Project notes ${arrow('↗')}</span>
+      <strong>${escape(project.title)}</strong>${arrow()}
     </a>`).join('')}
 
     <section class="editorial-section experience" id="experience">
@@ -205,16 +206,14 @@ function home(view) {
       <div class="section-heading"><h2>Selected work</h2></div>
       <div class="system-studies">${systems.map((project, index) => `<article class="feature${index % 2 ? ' feature-reversed' : ''}">
         ${systemVisual[project.slug]?.(project) ?? media(view, project.media, project.title)}
-        <div class="feature-copy"><p class="eyebrow">${escape(project.category)}</p>
-          <h3>${escape(project.title)}</h3><p>${escape(project.description)}</p>
-          ${view.ref(work(project), 'Read the study', 'text-link', '↗')}</div>
+        <div class="feature-copy"><h3>${view.ref(work(project), project.title, 'feature-link', '↗')}</h3>
+          <p>${escape(project.description)}</p></div>
       </article>`).join('')}</div>
       <div class="section-heading studio-heading"><h2>Creative work</h2></div>
       <div class="creative-studies">${creative.map(project => `<article class="creative-study">
         ${creativeVisual[project.slug]?.(project) ?? media(view, project.media, project.title)}
-        <div class="feature-copy"><p class="eyebrow">${escape(project.category)}</p>
-        <h3>${escape(project.title)}</h3><p>${escape(project.description)}</p>
-        ${view.ref(work(project), 'Explore the project', 'text-link', '↗')}</div>
+        <div class="feature-copy"><h3>${view.ref(work(project), project.title, 'feature-link', '↗')}</h3>
+          <p>${escape(project.description)}</p></div>
       </article>`).join('')}</div>
     </section>
 
@@ -259,6 +258,7 @@ function projectPage(view, project) {
       ${project.sections.map(section => `<section class="case-section"><h2>${escape(section.title)}</h2><p>${escape(section.text)}</p></section>`).join('')}
     </div>
     ${project.gallery ? `<div class="case-gallery">${project.gallery.map(item => photo(view, item)).join('')}</div>` : ''}
+    ${project.slug === 'fieldhaven' ? fieldhavenCredit(view) : ''}
     <a class="next-project" href="${view.href(work(next))}"><span class="eyebrow">Next project</span><strong>${escape(next.title)}</strong>${arrow()}</a>
   </main>`;
 }

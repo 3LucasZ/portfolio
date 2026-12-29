@@ -25,4 +25,4 @@ The collections link to the original published portfolios. Publish this site und
 
 - Processor imagery and timing are from the EECS 151 team course report. Canny and Trainium2 benchmarks use the résumé and lab notes respectively. The Canny image comparison uses a photo from Lucas's CS 180 work and a reference edge render.
 - The vision collection retains the original CS 180 write-ups and experiments. The early project collection reuses images and silent copies of three demos from the original portfolio alongside its full project links.
-- Fieldhaven and Kasumi screenshots were rendered from their local project builds. Fieldhaven displays image credits in its species viewer. The portfolio carries the belted kingfisher photo's attribution beside the image.
+- Fieldhaven and Kasumi screenshots were rendered from their local project builds. Fieldhaven displays image credits in its species viewer. The belted kingfisher photo is credited in the Fieldhaven case study.
