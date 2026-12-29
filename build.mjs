@@ -42,7 +42,6 @@ function nav(view, route) {
     <nav aria-label="Main navigation">
       ${view.ref(section('experience'), 'Experience')}
       ${view.ref(section('work'), 'Work')}
-      ${view.ref(section('about'), 'About')}
     </nav>
     ${view.ref('assets/' + profile.resume, 'Résumé', 'resume', '↗')}
   </header>`;
@@ -55,7 +54,7 @@ function social(view) {
 function footer(view) {
   return `<footer class="footer wrap">
     <div><span class="footer-name">Lucas Zheng</span>${view.ref('mailto:' + profile.email, profile.email, '', '↗')}</div>
-    <div>${view.ref('index.html#collections', 'Collections')}${view.ref('assets/' + profile.resume, 'Résumé', '', '↗')}${view.ref(profile.github, 'GitHub', '', '↗')}${view.ref(profile.linkedin, 'LinkedIn', '', '↗')}</div>
+    <div>${view.ref('index.html#work', 'Work')}${view.ref('assets/' + profile.resume, 'Résumé', '', '↗')}${view.ref(profile.github, 'GitHub', '', '↗')}${view.ref(profile.linkedin, 'LinkedIn', '', '↗')}</div>
   </footer>`;
 }
 
@@ -64,6 +63,17 @@ function photo(view, item, options = {}) {
     <div class="media-image">${view.img(item.image, item.alt, options)}</div>
     ${item.caption ? `<figcaption>${escape(item.caption)}</figcaption>` : ''}
   </figure>`;
+}
+
+function film(view, item, { className = '', caption = true } = {}) {
+  const video = `<video${className ? ` class="${className}"` : ''} autoplay muted loop playsinline preload="metadata" poster="${view.asset(item.poster)}" aria-label="${escape(item.alt)}">
+      <source src="${view.asset(item.sources.webm)}" type="video/webm">
+      <source src="${view.asset(item.sources.mp4)}" type="video/mp4">
+    </video>`;
+  return caption ? `<figure class="media-figure">
+    <div class="media-image">${video}</div>
+    ${item.caption ? `<figcaption>${escape(item.caption)}</figcaption>` : ''}
+  </figure>` : video;
 }
 
 function compare(view, item, label, eager = false) {
@@ -129,13 +139,40 @@ function fieldhavenCredit(view) {
   </details>`;
 }
 
+function pipelineViz() {
+  const stages = ['IF', 'ID / EX', 'MEM / WB'];
+  const instructions = ['I0', 'I1', 'I2', 'I3'];
+  const cols = 6, x0 = 56, y0 = 30, cw = 35, ch = 44, rowH = 62, gapX = 5, gapY = 14;
+  const right = x0 + cols * cw + (cols - 1) * gapX;
+  const rows = stages.map((stage, r) => {
+    const y = y0 + r * (rowH + gapY);
+    return `<text class="pipe-stage" x="${x0 - 8}" y="${y + ch / 2 + 3}" text-anchor="end">${escape(stage)}</text>
+      <line class="pipe-guide" x1="${x0}" x2="${right}" y1="${y + ch / 2}" y2="${y + ch / 2}"/>`;
+  }).join('');
+  const cycles = Array.from({ length: cols }, (_, c) =>
+    `<text class="pipe-cycle" x="${x0 + c * (cw + gapX) + cw / 2}" y="${y0 - 11}" text-anchor="middle">C${c + 1}</text>`).join('');
+  const tokens = instructions.map((name, i) => stages.map((_, r) => {
+    const x = x0 + (i + r) * (cw + gapX), y = y0 + r * (rowH + gapY);
+    return `<g class="pipe-token" style="--c:${i + r}"><rect x="${x}" y="${y}" width="${cw}" height="${ch}"/><text x="${x + cw / 2}" y="${y + ch / 2 + 4}" text-anchor="middle">${name}</text></g>`;
+  }).join('')).join('');
+  const bottom = y0 + stages.length * rowH + (stages.length - 1) * gapY;
+  return `<svg class="pipeline" viewBox="0 0 300 ${bottom + 42}" role="img" aria-label="Timing diagram: four instructions move through the IF, ID/EX, and MEM/WB stages over six clock cycles.">
+    <title>Three-stage pipeline timing</title>
+    ${cycles}${rows}${tokens}
+    <line class="pipe-axis" x1="${x0}" x2="${right}" y1="${bottom + 16}" y2="${bottom + 16}"/>
+    <path class="pipe-axis" d="M${right - 6} ${bottom + 12} L${right} ${bottom + 16} L${right - 6} ${bottom + 20}"/>
+    <text class="pipe-cycle" x="${x0}" y="${bottom + 32}">one column = one clock cycle</text>
+  </svg>`;
+}
+
 function processor(view, linked) {
   const project = get('risc-v');
   const plate = `<div class="processor-mat">
-      <div class="processor-plate">
-        <div class="plate-header eyebrow">RISC-V floorplan ${linked ? arrow() : ''}</div>
+      <div class="processor-plate${linked ? ' is-pipeline' : ''}">
+        <div class="plate-header eyebrow">RISC-V ${linked ? 'pipeline' : 'floorplan'} ${linked ? arrow() : ''}</div>
         <div class="plate-body">
-          <div class="silicon">${view.img(layout.image, layout.alt, { eager: true, size: [1000,1330] })}</div>
+          ${linked ? `<div class="pipeline-viz">${pipelineViz()}</div>` :
+            `<div class="silicon">${view.img(layout.image, layout.alt, { eager: true, size: [1000,1330] })}</div>`}
           <div class="plate-details">
             <div><strong>3</strong><span>pipeline stages</span></div>
             <div><strong>19.375<small> ns</small></strong><span>post-route critical path</span></div>
@@ -158,6 +195,7 @@ function media(view, item, label) {
     case 'flow': return diagram(item, 'request-flow');
     case 'fieldhaven': return fieldhaven(view, true);
     case 'image': return photo(view, item, {eager:true});
+    case 'video': return film(view, item);
     default: throw new Error('Unknown media type ' + item.type);
   }
 }
@@ -165,18 +203,22 @@ function media(view, item, label) {
 function home(view) {
   const current = projects.filter(project => project.group === 'current');
   const systems = projects.filter(project => project.group === 'systems');
-  const creative = projects.filter(project => project.group === 'creative');
+  const creative = projects.filter(project => project.group === 'creative' && project.slug !== 'reconstructing-color');
 
-  const systemVisual = {
-    canny: project => compare(view, project.media, 'Amount of Canny edges shown'),
-    alexnet: benchmark,
-    'risc-v': project => diagram({ ...project.diagram, title: 'Three-stage datapath', caption: 'Simplified project schematic.' }, 'home-core', true),
+  const projectRow = project => {
+    const preview = ['image', 'video'].includes(project.media?.type) ? project.media : null;
+    const previewMarkup = !preview ? '' :
+      preview.type === 'video' ? film(view, preview, { className: 'row-preview', caption: false }) :
+      view.img(preview.image, preview.alt, { className: 'row-preview' });
+    return `<a class="experience-row project-row${preview ? ' has-preview' : ''}" href="${view.href(work(project))}">
+        <div><h3>${escape(project.title)}${arrow()}</h3><p>${escape(project.category)}</p></div>
+        <p>${escape(project.description)}</p>${previewMarkup}
+      </a>`;
   };
-  const creativeVisual = {
-    fieldhaven: () => fieldhaven(view),
-    kasumi: () => photo(view, { image: 'projects/kasumi-board.webp', alt: 'The Kasumi tabletop and its illustrated cards' }),
-    'reconstructing-color': project => photo(view, project.media),
-  };
+  const collectionRow = collection => `<a class="experience-row project-row" href="${view.href(collectionPath(collection))}">
+        <div><h3>${escape(collection.title)}${arrow()}</h3><p>Collection</p></div>
+        <p>${escape(collection.description)}</p>
+      </a>`;
 
   return `<main id="main" class="wrap home">
     <section class="hero" aria-labelledby="intro">
@@ -186,7 +228,6 @@ function home(view) {
         <p class="hero-intro">${escape(profile.intro)}</p>
         ${social(view)}
       </div>
-      ${processor(view, true)}
     </section>
 
     ${current.map(project => `<a class="current" href="${view.href(work(project))}">
@@ -202,33 +243,14 @@ function home(view) {
       </article>`).join('')}</div>
     </section>
 
-    <section class="work-section" id="work">
-      <div class="section-heading"><h2>Selected work</h2></div>
-      <div class="system-studies">${systems.map((project, index) => `<article class="feature${index % 2 ? ' feature-reversed' : ''}">
-        ${systemVisual[project.slug]?.(project) ?? media(view, project.media, project.title)}
-        <div class="feature-copy"><h3>${view.ref(work(project), project.title, 'feature-link', '↗')}</h3>
-          <p>${escape(project.description)}</p></div>
-      </article>`).join('')}</div>
-      <div class="section-heading studio-heading"><h2>Creative work</h2></div>
-      <div class="creative-studies">${creative.map(project => `<article class="creative-study">
-        ${creativeVisual[project.slug]?.(project) ?? media(view, project.media, project.title)}
-        <div class="feature-copy"><h3>${view.ref(work(project), project.title, 'feature-link', '↗')}</h3>
-          <p>${escape(project.description)}</p></div>
-      </article>`).join('')}</div>
+    <section class="editorial-section work" id="work">
+      <h2>Selected work</h2>
+      <div class="experience-list">${systems.map(projectRow).join('')}</div>
     </section>
 
-    <section class="editorial-section collections" id="collections">
-      <h2>Collections</h2>
-      <div>${collections.map(item => `<a class="collection-link" href="${view.href(collectionPath(item))}">
-        ${view.img(item.cover, '')}<div><strong>${escape(item.title)}</strong><span>${escape(item.description)}</span></div>${arrow()}
-      </a>`).join('')}</div>
-    </section>
-
-    <section class="editorial-section about" id="about">
-      <h2>About me</h2>
-      <div class="about-copy">${view.img('lucas.webp', 'Lucas Zheng', {size:[560,555]})}
-        <div>${profile.about.map(p => `<p>${escape(p)}</p>`).join('')}${view.ref('mailto:' + profile.email,'Get in touch','text-link','↗')}</div>
-      </div>
+    <section class="editorial-section work creative-work" id="creative">
+      <h2>Creative work</h2>
+      <div class="experience-list">${creative.map(projectRow).join('')}${collections.map(collectionRow).join('')}</div>
     </section>
   </main>`;
 }
@@ -265,7 +287,7 @@ function projectPage(view, project) {
 
 function collectionPage(view, collection) {
   return `<main id="main" class="wrap archive-page">
-    <div class="case-top">${view.ref('index.html#collections', 'Collections', 'back-link', '←')}</div>
+    <div class="case-top">${view.ref('index.html#creative', 'Creative work', 'back-link', '←')}</div>
     <header class="archive-heading"><div><h1>${escape(collection.title)}</h1><p>${escape(collection.description)}</p></div>
       ${view.ref(collection.original, 'Open original portfolio', 'text-link', '↗')}</header>
     <div class="archive-items">${collection.items.map(item => `<article class="archive-row${item.image ? '' : ' archive-text-row'}">

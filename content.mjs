@@ -1,7 +1,7 @@
 export const profile = {
   name: 'Lucas Zheng',
   headline: 'Systems & AI infrastructure engineer',
-  intro: 'I study computer science at UC Berkeley and work on making software faster, from CPU kernels to model serving. I also build games and tools for birders.',
+  intro: 'Hi there! I study CS at UC Berkeley and enjoy working on making software faster; from CPU kernels to model serving. I also build fun hobby projects.',
   about: [
     'I like problems that make me look one layer deeper. At Nexthop that meant following dropped packets through an ASIC. In a photography project it meant figuring out why three exposures of the same scene refused to line up.',
     'Away from low-level work I make games, experiment with cameras, and learn to identify the birds I see around the Bay Area.',
@@ -189,7 +189,13 @@ export const projects = [
     description: 'A strategy card game with hidden formations, private two-player rooms, and an ink-wash tabletop.',
     context: 'Independent project · Browser game',
     stack: 'JavaScript · WebSockets · Cloudflare Durable Objects',
-    media: { type: 'image', image: 'projects/kasumi-board.webp', alt: 'Kasumi setup with five columns of illustrated cards on the ink-wash tabletop', caption: 'Formation setup in the playable browser game.' },
+    media: {
+      type: 'video',
+      sources: { webm: 'projects/kasumi-demo.webm', mp4: 'projects/kasumi-demo.mp4' },
+      poster: 'projects/kasumi-demo-poster.webp',
+      alt: 'Gameplay of a full Kasumi match against the computer, from the title screen through arranging a formation to the Victory screen',
+      caption: 'A full match against the computer, from the title screen to the victory screen.',
+    },
     sections: [
       { title: 'Keep the room authoritative', text: 'Each private room runs on a SQLite-backed Durable Object. It validates moves, applies the shared game rules, and sends each client a view with only the information that player can see. Face-down stacks are represented by counts.' },
       { title: 'Keep the same rules on both sides', text: 'The card and clash rules run in the browser for solo play and in the Worker for multiplayer. In a private room, the clients animate the server’s result before settling on the authoritative board.' },
