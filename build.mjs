@@ -181,7 +181,7 @@ function home(view) {
   return `<main id="main" class="wrap home">
     <section class="hero" aria-labelledby="intro">
       <div class="hero-copy">
-        <h1 id="intro">Lucas <em>Zheng</em></h1>
+        <h1 id="intro"><span>Lucas</span> <span>Zheng</span></h1>
         <p class="hero-focus">${escape(profile.headline)}</p>
         <p class="hero-intro">${escape(profile.intro)}</p>
         ${social(view)}

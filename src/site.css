@@ -77,7 +77,6 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
   font: 400 clamp(5.7rem, 10.5vw, 10.45rem)/.79 var(--serif);
   letter-spacing: -.064em;
 }
-.hero h1 em { color: var(--green); font-weight: 365; }
 .hero-focus { margin-top: 28px; font: 625 clamp(1.13rem, 1.76vw, 1.58rem)/1.22 var(--sans); letter-spacing: -.035em; }
 .hero-intro { font-size: clamp(.99rem, 1.3vw, 1.12rem); line-height: 1.54; max-width: 36ch; color: var(--muted); margin-top: 10px; }
 .social-links { display: flex; flex-wrap: wrap; gap: 4px 23px; margin-top: 19px; font-size: .9rem; }
