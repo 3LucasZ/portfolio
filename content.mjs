@@ -1,0 +1,261 @@
+export const profile = {
+  name: 'Lucas Zheng',
+  headline: 'Systems & AI infrastructure engineer',
+  location: 'Berkeley, California',
+  intro: 'I study computer science at UC Berkeley and work on making software faster, from CPU kernels to model serving. I also build games and tools for birders.',
+  about: [
+    'I like problems that make me look one layer deeper. At Nexthop that meant following dropped packets through an ASIC. In a photography project it meant figuring out why three exposures of the same scene refused to line up.',
+    'Away from low-level work I make games, experiment with cameras, and learn to identify the birds I see around the Bay Area.',
+  ],
+  email: 'lucas.zheng@berkeley.edu',
+  github: 'https://github.com/3LucasZ',
+  linkedin: 'https://www.linkedin.com/in/lucasjzheng',
+  resume: 'Lucas_Zheng_Resume.pdf',
+};
+
+export const experience = [
+  {
+    company: 'Nexthop AI',
+    role: 'Software Engineering Intern',
+    period: 'May–Aug 2026',
+    contribution: 'Built a C/C++ CLI that decodes packet-drop registers across three switch ASICs. Designed hardware telemetry for Linux-based SONiC/SAI and unified ACL, CoPP, and TCAM inspection across two ASIC architectures.',
+  },
+  {
+    company: 'Scale AI',
+    role: 'Generative AI Intern',
+    period: 'Jun–Dec 2025',
+    contribution: 'Wrote Olympiad-level C++ problems and evaluated model-generated solutions for algorithmic correctness and quality of reasoning.',
+  },
+  {
+    company: 'Carnegie Mellon University',
+    role: 'Research Intern',
+    period: 'Aug 2024–Aug 2025',
+    contribution: 'Authored WebBench, a research paper on reproducible web performance benchmarking. Analyzed 30,000+ websites and identified 20+ behavioral clusters to select representative workloads.',
+  },
+  {
+    company: 'Orion Nav Systems',
+    role: 'Founding Engineer, VP of Software',
+    period: 'Jan–Apr 2025',
+    contribution: 'Led software development for resource-constrained IoT nodes on Thread and LoRaWAN, with cellular backhaul. Shipped web and mobile tools for city planners and field users.',
+  },
+];
+
+const vision = 'https://3lucasz.github.io/cs180-showcase/';
+const early = 'https://3lucasz.github.io/my-site/';
+export const kingfisherCredit = {
+  name: 'JeffreyGammon',
+  source: 'https://commons.wikimedia.org/wiki/File:BeltedKingfisherJG_Male.jpg',
+  license: 'https://creativecommons.org/licenses/by-sa/4.0/',
+};
+
+export const latency = {
+  label: 'AlexNet FC1 latency',
+  baseline: 539,
+  tuned: 206,
+  unit: 'µs',
+  detail: 'AWS Trainium2 · one kernel tuning experiment',
+};
+
+export const layout = {
+  image: 'projects/riscv-layout.webp',
+  alt: 'RISC-V floorplan with SRAM macros and the pad ring',
+  caption: 'SkyWater 130 nm floorplan from the course project. The SRAM macros sit inside the pad ring.',
+};
+
+export const edgeComparison = {
+  image: 'projects/tahoe.webp',
+  alt: 'Trees and rocks along the shore of Lake Tahoe',
+  overlay: 'projects/tahoe-edges.webp',
+  overlayAlt: 'Canny edges extracted from the Lake Tahoe image',
+  start: 'Canny edges',
+  end: 'Original photo',
+  caption: 'Canny edges applied to a photograph from my CS 180 work. The Graviton3 timing comes from the course benchmark.',
+};
+
+export const colorComparison = {
+  image: 'projects/valley.webp',
+  alt: 'Color reconstruction of a rocky mountain valley',
+  overlay: 'projects/valley-plate.webp',
+  overlayAlt: 'A grayscale glass-plate exposure of the same valley',
+  start: 'Glass plate',
+  end: 'Color reconstruction',
+  caption: 'A Prokudin-Gorskii glass-plate exposure and my color reconstruction with an additional color-transfer pass.',
+};
+
+export const pipeline = [
+  { name: 'IF', label: 'Fetch', detail: 'The program counter addresses the instruction cache. The cache returns the instruction into the next stage.' },
+  { name: 'ID / EX', label: 'Decode & execute', detail: 'Decode reads the register file and immediate. The ALU computes a result or data address, and the branch comparator guides the next PC.' },
+  { name: 'MEM / WB', label: 'Memory & writeback', detail: 'The load extender sign- or zero-extends the read data. Results write back to the register file when the pipeline can advance.' },
+];
+
+export const servingFlow = [
+  { name: 'Queue', label: 'Admit a request', detail: 'Choose which requests enter the next batch and bound the amount of work admitted at once.' },
+  { name: 'Prefill', label: 'Process the prompt', detail: 'Run the prompt and populate the key-value cache used by subsequent decode steps.' },
+  { name: 'Decode', label: 'Generate tokens', detail: 'Advance active requests token by token and return each result as it becomes available.' },
+];
+
+export const projects = [
+  {
+    slug: 'canny',
+    title: 'Canny on Graviton3',
+    category: 'CPU performance',
+    group: 'systems',
+    description: 'I made a Canny edge detector 6.25× faster on a four-core Arm CPU.',
+    context: 'UC Berkeley · CS 152',
+    stack: 'C/C++ · OpenMP · APerf',
+    metric: ['6.25×', 'Speedup over the course baseline'],
+    media: { type: 'comparison', ...edgeComparison },
+    sections: [
+      { title: 'Profile before changing the code', text: 'I used APerf and per-stage timers to see where the supplied pipeline spent its time. Looking at the full pipeline mattered because a faster blur shifted the bottleneck toward gradient processing and thresholding.' },
+      { title: 'Change the arithmetic and the memory access', text: 'I split the 2D Gaussian filter into two 1D passes, reused row-sized scratch storage, and separated border cases from the interior. In the gradient stage, comparisons against tangent thresholds replaced atan2 when choosing among four directions.' },
+      { title: 'Parallelize where it pays', text: 'OpenMP let me distribute blur, Sobel, gradient processing, and non-maximum suppression by row. An attempt to parallelize thresholding was less effective. I prioritized the stages where the work divided cleanly across cores.' },
+    ],
+    links: [['Course assignment', 'https://cs152.org/lab/lab5/']],
+  },
+  {
+    slug: 'alexnet',
+    title: 'AlexNet on Trainium2',
+    category: 'Accelerator performance',
+    group: 'systems',
+    description: 'I used kernel profiles to tune AlexNet’s convolution, tensor packing, and fully connected layers.',
+    context: 'UC Berkeley · CS 152',
+    stack: 'Python · Neuron Kernel Interface · Neuron Explorer',
+    metric: ['539 → 206 µs', 'FC1 kernel latency'],
+    media: { type: 'benchmark' },
+    sections: [
+      { title: 'Tell compute and movement apart', text: 'Neuron Explorer showed which parts of a kernel spent time on tensor compute, vector operations, transfers, or dispatch. Increasing spatial tiling lowered full-model latency from 2.818 ms to 2.531 ms in an early correct run, while increasing HBM traffic in the convolution I profiled.' },
+      { title: 'Widen the weight tile', text: 'I widened the moving weight tile in the first fully connected layer from 128×128 to 128×512. FC1 fell from 539 µs to 206 µs in that experiment. Swapping the stationary and moving operands in a follow-up experiment performed worse.' },
+      { title: 'Reduce packing overhead', text: 'Reorganizing RGB patch packing across more vector lanes and zeroing padding in bulk brought the packing step from 440 µs to 70 µs across the measured iterations.' },
+    ],
+    links: [['Course assignment', 'https://cs152.org/lab/lab6/']],
+  },
+  {
+    slug: 'risc-v',
+    title: 'A pipelined RISC-V core',
+    category: 'Computer architecture',
+    group: 'systems',
+    description: 'My team built a three-stage Verilog core with a direct-mapped cache and took it through synthesis and place-and-route.',
+    context: 'UC Berkeley · EECS 151 · Team project',
+    stack: 'Verilog · SkyWater 130 nm · Cadence Innovus',
+    metric: ['19.375 ns', 'Post-route critical path'],
+    media: { type: 'layout' },
+    diagram: { title: 'Follow an instruction', steps: pipeline, caption: 'Synchronous instruction and data memory sit at stage boundaries. A memory stall holds the architectural state so the operation can be replayed.' },
+    sections: [
+      { title: 'Three stages with synchronous memories', text: 'We combined decode with execute and memory with writeback. The instruction and data memories each take a cycle, so we treated them as part of the boundary between stages. We inserted a bubble every other cycle to handle data hazards and held state when memory stalled.' },
+      { title: 'Handle a cache miss', text: 'The direct-mapped cache writes back a dirty line, refills from DRAM, and replays the request. A 512-bit line travels over a 128-bit DRAM interface in four beats. Separate metadata SRAM stores each line’s tag, valid bit, and dirty bit.' },
+      { title: 'Trace the critical path', text: 'After place-and-route, the critical path crossed instruction-cache SRAM, the register file, ALU comparison logic, and data-cache control. Timing analysis showed a 19.375 ns path and 0.174 ns of slack. Splitting SRAM access from the ALU is a natural next experiment.' },
+    ],
+    gallery: [{ image: 'projects/riscv-routed.webp', alt: 'Placed and routed design showing a dense routing grid', caption: 'Routing view from the physical design tools.' }],
+    links: [],
+  },
+  {
+    slug: 'inference',
+    title: 'LLM inference serving engine',
+    category: 'ML infrastructure',
+    group: 'current',
+    status: 'In development',
+    description: 'An in-progress project on scheduling generation requests and managing inference memory.',
+    context: 'Independent project',
+    stack: 'Inference scheduling · KV cache',
+    media: { type: 'flow', title: 'A generation request', steps: servingFlow, caption: 'A simplified request path for the design study.' },
+    sections: [
+      { title: 'The scheduling question', text: 'Prefill processes the prompt, while decode repeatedly advances active requests by a token. I’m exploring how to schedule both when prompt lengths vary and some requests stay in the system much longer than others.' },
+      { title: 'What I want to measure', text: 'I plan to track time to first token, inter-token latency, throughput, and cache occupancy. A fixed workload with mixed prompt and output lengths will make it possible to compare batching policies under the same conditions.' },
+    ],
+    links: [],
+  },
+  {
+    slug: 'fieldhaven',
+    title: 'Fieldhaven',
+    category: 'Nature & mapping',
+    group: 'creative',
+    description: 'A field guide, sighting journal, and pocket collection for 100 Bay Area bird species.',
+    context: 'Independent project · Web app',
+    stack: 'React · TypeScript · MapLibre GL JS',
+    metric: ['100', 'Bay Area species in the catalog'],
+    media: { type: 'fieldhaven' },
+    sections: [
+      { title: 'Design around a sighting', text: 'The identification flow narrows the catalog using observable traits. Confirming a sighting adds the bird to every relevant collection. One species record feeds the field guide, sighting flow, habitat views, and collection progress.' },
+      { title: 'Turn habitat data into something you can browse', text: 'The MapLibre atlas layers six habitat types over a Bay Area map with terrain and hillshade. Habitat overlays change with zoom, and species views highlight compatible habitat based on documented preferences.' },
+      { title: 'Keep the map in place', text: 'The atlas loads on first use and stays mounted when users switch views. Opening a species from a habitat sheet preserves the camera and lets the same sheet transition between the habitat and species.' },
+    ],
+    gallery: [{ image: 'projects/fieldhaven-museum.webp', alt: 'Fieldhaven Museum screen with Bay Area bird collections', caption: 'The Museum organizes sightings into overlapping collections.' }, { image: 'projects/fieldhaven-discover.webp', alt: 'Fieldhaven screen for recording a sighting by name or visual traits', caption: 'A sighting can begin with a name search or observable traits.' }],
+    links: [['Open Fieldhaven', 'https://fieldhaven.pages.dev/']],
+  },
+  {
+    slug: 'kasumi',
+    title: 'Kasumi',
+    category: 'Multiplayer game',
+    group: 'creative',
+    description: 'A strategy card game with hidden formations, private two-player rooms, and an ink-wash tabletop.',
+    context: 'Independent project · Browser game',
+    stack: 'JavaScript · WebSockets · Cloudflare Durable Objects',
+    media: { type: 'image', image: 'projects/kasumi-board.webp', alt: 'Kasumi setup with five columns of illustrated cards on the ink-wash tabletop', caption: 'Formation setup in the playable browser game.' },
+    sections: [
+      { title: 'Keep the room authoritative', text: 'Each private room runs on a SQLite-backed Durable Object. It validates moves, applies the shared game rules, and sends each client a view with only the information that player can see. Face-down stacks are represented by counts.' },
+      { title: 'Keep the same rules on both sides', text: 'The card and clash rules run in the browser for solo play and in the Worker for multiplayer. In a private room, the clients animate the server’s result before settling on the authoritative board.' },
+      { title: 'Let rooms sleep between turns', text: 'The room accepts WebSockets with hibernation support. A returning seat can reconnect without losing the board, and an inactivity alarm reclaims idle rooms after 24 hours.' },
+    ],
+    links: [['Play Kasumi', 'https://kasumi.lucas-j-zheng.workers.dev/']],
+  },
+  {
+    slug: 'reconstructing-color',
+    title: 'Reconstructing color',
+    category: 'Computational photography',
+    group: 'creative',
+    description: 'I aligned century-old glass-plate exposures to reconstruct full-color photographs.',
+    context: 'UC Berkeley · CS 180',
+    stack: 'Python · NumPy · Image pyramids',
+    media: { type: 'comparison', ...colorComparison },
+    sections: [
+      { title: 'Find the alignment at a smaller scale first', text: 'I built an image pyramid and searched for translations from coarse to fine. Each scale refined the best offset from the previous scale, so the full-resolution search could stay local.' },
+      { title: 'Use edges when the exposures disagree', text: 'I compared Euclidean distance and normalized cross-correlation. Sobel gradient magnitudes helped match structures across channels when brightness differed. I published the aligned results and the measured offsets in the original write-up.' },
+      { title: 'Treat color transfer as a separate experiment', text: 'Once the channels lined up, I tried color transfer as a separate enhancement. The example above shows an original grayscale exposure alongside that later color result.' },
+    ],
+    links: [['Read the original write-up', vision + 'p1.html'], ['Explore the computer vision collection', 'collections/computer-vision/']],
+  },
+];
+
+const archiveEntry = (title, kind, description, href, image, video) =>
+  ({ title, kind, description, href, image, video });
+
+export const collections = [
+  {
+    slug: 'computer-vision',
+    title: 'Computer vision & photography',
+    description: 'Image reconstruction, frequencies, flow models, mosaics, and experiments from my CS 180 portfolio.',
+    original: vision + 'index.html',
+    cover: 'projects/valley.webp',
+    items: [
+      archiveEntry('Camera & perspective', 'Camera geometry', 'Perspective, focal length, and a practical dolly-zoom experiment.', vision + 'p0.html', 'archive/camera.webp'),
+      archiveEntry('Reconstructing color', 'Image alignment', 'Coarse-to-fine reconstruction of the Prokudin-Gorskii glass plates.', vision + 'p1.html', 'projects/valley.webp'),
+      archiveEntry('Filters & frequencies', 'Image blending', 'Hybrid images, Laplacian stacks, and a browser tool for building masks.', vision + 'p2.html', 'archive/frequencies.webp'),
+      archiveEntry('Fun with flow models', 'Generative modeling', 'A class-conditioned U-Net for MNIST and experiments with a pretrained flow model.', vision + 'p3.html', 'archive/flow.webp'),
+      archiveEntry('Mosaics & panoramas', 'Image stitching', 'Homographies, feature matching, and RANSAC for overlapping photographs.', vision + 'p4.html', 'archive/mosaic.webp'),
+      archiveEntry('Worlds', 'Video restyling', 'A project on transforming a scene while keeping its filmed pedestrians.', 'https://cs-180-final-project-git-claude-36833c-garysun08-9898s-projects.vercel.app/writeup/', 'projects/worlds.webp'),
+      archiveEntry('Experiments', 'Visual studies', 'Optical illusions, morphs, texture synthesis, and image analogies.', vision + 'experiments.html', 'archive/experiments.webp'),
+    ],
+  },
+  {
+    slug: 'early-builds',
+    title: 'Early builds',
+    description: 'Robotics, embedded systems, IoT, and hackathon projects from the original portfolio.',
+    original: early,
+    cover: 'archive/hackbot.webp',
+    items: [
+      archiveEntry('Hackbot', 'Robotics', 'A mobile robot for autonomous driving, VR teleoperation, and LiDAR mapping.', early + 'hackbot.html', 'archive/hackbot.webp', 'archive/hackbot.mp4'),
+      archiveEntry('Jetbot', 'Robotics', 'A remotely operated Jetson Nano robot with a customizable dashboard.', early + 'jetbot.html', 'archive/jetbot.webp', 'archive/jetbot.mp4'),
+      archiveEntry('FlySafe', 'Embedded systems', 'An above-ground-level flight altimeter with an onboard module and dashboard.', early + 'flysafe.html', 'archive/flysafe.webp'),
+      archiveEntry('Underwater360', 'Embedded video', 'A remotely controlled underwater 360° camera system and desktop livestream viewer.', early + 'underwater360.html', 'archive/underwater360.webp'),
+      archiveEntry('EZCheck', 'IoT', 'Hardware modules and a dashboard for maker-lab tool access.', early + 'ezcheck.html', 'archive/ezcheck.webp'),
+      archiveEntry('EZFind', 'IoT', 'Inventory finding and tracking for shared workspaces.', early + 'ezfind.html', 'archive/ezfind.webp'),
+      archiveEntry('EZGimbal', 'Embedded systems', 'A remotely controllable three-axis stabilizing gimbal.', early + 'ezgimbal.html', 'archive/ezgimbal.webp', 'archive/ezgimbal.mp4'),
+      archiveEntry('Pet Arduino', 'Edge AI', 'An interactive pet for the TensorFlow Lite for Microcontrollers challenge.', early + 'petarduino.html', 'archive/petarduino.webp'),
+      archiveEntry('Bubby Bear', 'Hackathon', 'An interactive teddy bear that guides children through social and emotional learning activities.', 'https://devpost.com/software/bubbybear', 'archive/bubby.webp'),
+      archiveEntry('ProfAI', 'Hackathon', 'A prototype for asking questions as you watch a lecture.', 'https://devpost.com/software/profai', 'archive/profai.webp'),
+      archiveEntry('blockie.io', 'Game', 'An early browser multiplayer game.', early + 'blockie.html', 'archive/blockie.webp'),
+      archiveEntry('Lectures', 'Demos', 'Talks and demonstrations from the original portfolio.', early + 'lectures.html'),
+      archiveEntry('Course projects', 'Coursework', 'Earlier builds and experiments from coursework.', early + 'courses.html'),
+    ],
+  },
+];
