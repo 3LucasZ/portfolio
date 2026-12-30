@@ -9,13 +9,11 @@ const { terms, dot, bits } = computation;
    S0 (x 320)   network → math → source → AST → IR → assembly
    S1 (x 960)   process address space, page walk, physical memory
    S2 (x 1600)  pipeline, ALU, four-bit adder
-   S3 (x 2240)  full-adder gates, CMOS transistors
-   S4 (x 2880)  physical ASIC layout */
+   S3 (x 2240)  full-adder gates, CMOS transistors */
 
 const RX = 640;
 const PX = 1280;
 const GX = 1920;
-const SX = 2520;
 
 /* First slide: four input nodes → two hidden layers of five → two outputs.
    The zoom target is the middle node of the second hidden layer. */
@@ -138,9 +136,7 @@ const T_GATES_DEPART = 42.6;
 const T_GATES_ARRIVE = 44.1;
 const T_TZOOM = 47.0;
 const T_TRANS = 48.0;
-const T_SILICON_DEPART = 50.4;
-const T_SILICON_ARRIVE = 52.0;
-const DURATION = 54.2;
+const DURATION = 50.4;
 
 const curve = (x1, y1, x2, y2) => `M${x1} ${y1}C${x1 + 90} ${y1},${x2 - 90} ${y2},${x2} ${y2}`;
 const cubicD = d => `M${d[0]} ${d[1]}C${d[2]} ${d[3]},${d[4]} ${d[5]},${d[6]} ${d[7]}`;
@@ -246,8 +242,7 @@ function buildTracks() {
       [T_RIPPLE - .2, 1598, 'linear'], [T_RIPPLE + .6, 1580, 'inOut'],
       [T_GATES_DEPART, 1580, 'linear'], [T_GATES_ARRIVE, 2240, 'inOut'],
       [T_TZOOM, 2240, 'linear'], [T_TRANS, 2130, 'inOut'],
-      [T_SILICON_DEPART, 2130, 'linear'], [T_SILICON_ARRIVE, 2840, 'inOut'],
-      [DURATION, 2840, 'linear'],
+      [DURATION, 2130, 'linear'],
     ],
     y: [
       [0, 215, 'linear'],
@@ -257,8 +252,7 @@ function buildTracks() {
       [T_RIPPLE - .2, 204, 'linear'], [T_RIPPLE + .6, 196, 'inOut'],
       [T_GATES_DEPART, 196, 'linear'], [T_GATES_ARRIVE, 215, 'inOut'],
       [T_TZOOM, 215, 'linear'], [T_TRANS, 270, 'inOut'],
-      [T_SILICON_DEPART, 270, 'linear'], [T_SILICON_ARRIVE, 215, 'inOut'],
-      [DURATION, 215, 'linear'],
+      [DURATION, 270, 'linear'],
     ],
     s: [
       [0, 1, 'linear'],
@@ -268,8 +262,7 @@ function buildTracks() {
       [T_RIPPLE - .2, 2.3, 'linear'], [T_RIPPLE + .6, 2, 'inOut'],
       [T_GATES_DEPART, 2, 'linear'], [T_GATES_ARRIVE, 1.12, 'inOut'],
       [T_TZOOM, 1.12, 'linear'], [T_TRANS, 2.1, 'inOut'],
-      [T_SILICON_DEPART, 2.1, 'linear'], [T_SILICON_ARRIVE, 1, 'inOut'],
-      [DURATION, 1, 'linear'],
+      [DURATION, 2.1, 'linear'],
     ],
   };
 
@@ -471,11 +464,8 @@ function buildTracks() {
   tracks.gateFormula = { o: [[0, 0, 'linear'], [45.65, 0, 'linear'], [46.0, 1, 'linear']] };
   tracks.andFocus = { o: [[0, 0, 'linear'], [46.4, 0, 'linear'], [46.7, 1, 'linear'], [T_TZOOM, 1, 'linear'], [T_TZOOM + .25, 0, 'linear']] };
   tracks.transScene = {
-    o: [[0, 0, 'linear'], [T_TRANS - .12, 0, 'linear'], [T_TRANS + .18, 1, 'linear'], [T_SILICON_DEPART, 1, 'linear'], [T_SILICON_DEPART + .3, 0, 'linear']],
+    o: [[0, 0, 'linear'], [T_TRANS - .12, 0, 'linear'], [T_TRANS + .18, 1, 'linear']],
   };
-
-  /* ---- S4: routed layout ---- */
-  tracks.siliconScene = { o: [[0, 0, 'linear'], [T_SILICON_ARRIVE - .1, 0, 'linear'], [T_SILICON_ARRIVE + .2, 1, 'linear']] };
 
   return { camera, tracks };
 }
@@ -506,24 +496,7 @@ const GLINTS = [
   { x1: GX + 262, y1: 270, x2: GX + 330, y2: 270, from: 49.15, to: 49.55 },
 ];
 
-const CAPTIONS = [
-  { t: 0, chapter: 'Model', text: 'Signals pass through a small network.' },
-  { t: 1.35, chapter: 'Model', text: 'The camera moves into the neuron as its weighted inputs arrive.' },
-  { t: 3.8, chapter: 'Model', text: 'Inside, the connections and weights become a weighted sum.' },
-  { t: 6.3, chapter: 'Compiler', text: 'The same terms rearrange into a line of source code.' },
-  { t: 11.65, chapter: 'Compiler', text: 'The tokens of that expression settle into a syntax tree.' },
-  { t: T_IR, chapter: 'Compiler', text: 'The tree lowers into two scalar intermediate-representation instructions.' },
-  { t: T_ASM, chapter: 'Compiler', text: 'Those operations become RV32I assembly instructions.' },
-  { t: T_RT_DEPART, chapter: 'Runtime', text: 'Pull back: the instructions sit in a process’s address space.' },
-  { t: T_WALK, chapter: 'Runtime', text: 'The MMU walks two page-table levels while the page offset stays unchanged.' },
-  { t: T_PHYS, chapter: 'Runtime', text: 'The instruction word is fetched from physical memory.' },
-  { t: T_PROC_ARRIVE, chapter: 'Processor', text: 'The instruction enters the pipeline and moves toward Execute.' },
-  { t: T_ALU + .6, chapter: 'Processor', text: 'In Execute, the ALU adds 6 and 3, writing 9 to a0.' },
-  { t: T_RIPPLE, chapter: 'Processor', text: 'Inside the ALU, a four-bit adder ripples a carry from right to left.' },
-  { t: T_GATES_DEPART, chapter: 'Silicon', text: 'Zoom into bit 2: five logic gates resolve its sum and carry.' },
-  { t: T_TZOOM + 1.05, chapter: 'Silicon', text: 'The AND gate is a CMOS NAND followed by an inverter—six transistors.' },
-  { t: T_SILICON_DEPART, chapter: 'Silicon', text: 'Pull back to the routed SkyWater 130 nm ASIC layout.' },
-];
+
 
 const CHAPTERS = [
   { name: 'Model', t: 0, jump: 0, href: 'work/alexnet/', link: 'AlexNet study' },
@@ -541,7 +514,6 @@ export function filmSpec() {
     tracks,
     pulses: PULSE_TIMES,
     glints: GLINTS,
-    captions: CAPTIONS,
     chapters: CHAPTERS,
   };
 }
@@ -576,7 +548,6 @@ function fet(x, y, kind, label) {
 
 function markup(view) {
   const { inputs, weights } = computation;
-  const layout = view.asset('projects/riscv-routed.webp');
   const netWires = [];
   for (let layer = 0; layer < NET_LAYERS.length - 1; layer++) {
     const from = NET_LAYERS[layer], to = NET_LAYERS[layer + 1];
@@ -771,7 +742,7 @@ function markup(view) {
     <text class="film-mono-7" x="114" y="311" text-anchor="middle">t0 = 6  a1 = 3</text>
     <rect class="film-panel-soft" x="392" y="286" width="118" height="34" rx="1.5"/>
     <text class="film-ui-tiny" x="451" y="299" text-anchor="middle">D-cache</text>
-    <text class="film-mono-7 film-dim" x="451" y="311" text-anchor="middle">bypassed</text>
+    <text class="film-ui-tag film-dim" x="451" y="311" text-anchor="middle">bypassed</text>
     <text class="film-micro" x="58" y="372">Five-stage pipeline</text>
   </g>
   <g data-track="exBox" transform="translate(${PX} 0)" style="opacity:0">
@@ -821,7 +792,7 @@ function markup(view) {
     <path class="film-wire" d="M368 187H352M296 187H280M224 187H208M448 187H424"/>
     ${rippleCells}${rippleCarries}
     <g data-track="bit2Focus" style="opacity:0"><rect class="film-focus-ring" x="218" y="148" width="68" height="78" rx="2.5" fill="none"/></g>
-    <text class="film-mono-9" data-track="ripFormula" x="288" y="282" text-anchor="middle" style="opacity:0">${binary(terms[0])} + ${binary(terms[1])} = ${binary(dot)}</text>
+    <text class="film-formula" data-track="ripFormula" x="288" y="282" text-anchor="middle" style="opacity:0">${binary(terms[0])} + ${binary(terms[1])} = ${binary(dot)}</text>
   </g>`;
 
   /* S3 — gates */
@@ -848,8 +819,8 @@ function markup(view) {
     <circle class="film-node is-focus" cx="586" cy="266" r="19"/>
     <g data-track="gateCoutBit" style="opacity:0"><text class="film-bit" x="586" y="272" text-anchor="middle">${bit2.cout}</text></g>
     <g data-track="gateFormula" style="opacity:0">
-      <text class="film-mono-9" x="43" y="386">Sum = A ⊕ B ⊕ Cin</text>
-      <text class="film-mono-9" x="597" y="386" text-anchor="end">Cout = AB + (A ⊕ B)Cin</text>
+      <text class="film-formula" x="43" y="386">Sum = A ⊕ B ⊕ Cin</text>
+      <text class="film-formula" x="597" y="386" text-anchor="end">Cout = AB + (A ⊕ B)Cin</text>
     </g>
   </g>
   <g data-track="andFocus" transform="translate(${GX} 0)" style="opacity:0">
@@ -862,7 +833,6 @@ function markup(view) {
     <text class="film-ui-tag" x="104" y="366">GND</text>
     <text class="film-ui-tag" x="64" y="231">A 1</text>
     <text class="film-ui-tag" x="64" y="247">B 0</text>
-    <text class="film-trans-title" x="210" y="174" text-anchor="middle">AND = NAND + inverter</text>
     <path class="film-trans-rail" d="M108 202H310M108 352H310"/>
     <path class="film-trans-wire" d="M150 202V216M194 202V232M150 244V272M194 260V272M172 272V282M172 310V312M172 340V352"/>
     <path class="film-trans-wire" d="M262 250V270H332M262 290V270"/>
@@ -878,33 +848,11 @@ function markup(view) {
     <text class="film-ui-tiny" x="204" y="214">parallel</text>
   </g>`;
 
-  /* S4 — silicon */
-  const silicon = `<g data-track="siliconScene" transform="translate(${SX} 0)" style="opacity:0">
-    <rect class="film-die" x="58" y="28" width="524" height="374" rx="3"/>
-    <rect class="film-die-grid" x="58" y="28" width="524" height="374" rx="3"/>
-    <path class="film-die-guide" d="M84 60h22M84 60v22M556 60h-22M556 60v22M84 370h22M84 370v-22M556 370h-22M556 370v-22"/>
-    <text class="film-die-micro" x="92" y="88">Final result</text>
-    <text class="film-die-mono" x="92" y="118">${terms[0]} + ${terms[1]}</text>
-    <text class="film-die-number" x="92" y="198">${dot}</text>
-    <text class="film-die-mono" x="94" y="226">0b${binary(dot)}</text>
-    <text class="film-die-label" x="92" y="280">SkyWater 130 nm</text>
-    <text class="film-die-micro" x="92" y="300">ASIC layout</text>
-    <text class="film-die-micro" x="92" y="318">Routed · Innovus</text>
-    <rect class="film-die-frame" x="286" y="44" width="272" height="342" rx="2"/>
-    <image href="${layout}" x="298" y="52" width="248" height="326" preserveAspectRatio="xMidYMid meet" class="film-layout"/>
-    <text class="film-die-micro" x="92" y="378">One calculation, from neuron to silicon</text>
-  </g>`;
-
   const pulseMarkup = PULSE_TIMES.map(pulse =>
     `<circle class="film-pulse${pulse.low ? ' is-low' : ''}" data-pulse="${pulse.path}" r="3.1" style="opacity:0"/>`).join('');
   const glintMarkup = GLINTS.map((_, i) => `<circle class="film-glint" data-glint="${i}" r="3" style="opacity:0"/>`).join('');
 
-  return `<svg class="film-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Continuous animated illustration: one calculation travels from a neuron through math, source code, a syntax tree, intermediate representation, RISC-V assembly, virtual and physical memory, a processor pipeline, an ALU adder, logic gates, CMOS transistors, and an ASIC layout.">
-    <defs>
-      <pattern id="film-die-grid" width="25" height="25" patternUnits="userSpaceOnUse">
-        <path d="M25 0H0V25" fill="none" stroke="#adc8a51c" stroke-width="1"/>
-      </pattern>
-    </defs>
+  return `<svg class="film-svg" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="Continuous animated illustration: one calculation travels from a neuron through math, source code, a syntax tree, intermediate representation, RISC-V assembly, virtual and physical memory, a processor pipeline, an ALU adder, logic gates, and CMOS transistors.">
     <g data-camera>
       <g data-track="network" class="film-network" style="opacity:0">${bgWires}${bgNodes}</g>
       <path data-track="wireA" class="film-focus-wire" d="${cubicD(WIRE_A)}" style="opacity:0"/>
@@ -930,7 +878,6 @@ function markup(view) {
       ${ripple}
       ${gates}
       ${transistors}
-      ${silicon}
       ${chip}
       ${pulseMarkup}
       ${glintMarkup}
@@ -967,8 +914,7 @@ export function filmTour(view, { standalone = false } = {}) {
       </div>
     </div>
     <figcaption class="film-caption">
-      <span class="film-chapter" data-film-chapter>${escape(spec.captions[0].chapter)}</span>
-      <p data-film-caption>${escape(spec.captions[0].text)}</p>
+      <span class="film-chapter" data-film-chapter>${escape(spec.chapters[0].name)}</span>
       <a class="text-link" data-film-link href="${chapterHref(view, spec.chapters[0], standalone)}" hidden><span>${escape(spec.chapters[0].link)}</span><span class="arrow" aria-hidden="true">↗</span></a>
       ${view.ref(standalone ? '#calculation' : 'stack/', 'Read the walkthrough', 'text-link stack-fallback', '↗')}
     </figcaption>
@@ -983,7 +929,7 @@ export function filmPage(view) {
     <header class="film-intro">
       <p class="eyebrow">One continuous shot</p>
       <h1>One calculation, <em>from neuron to silicon</em></h1>
-      <p class="film-lede">A single calculation stays on screen as the camera moves through a neuron, a compiler, a process address space, a processor pipeline, logic gates, transistors, and the routed layout of a SkyWater 130 nm chip.</p>
+      <p class="film-lede">A single calculation stays on screen as the camera moves through a neuron, a compiler, a process address space, a processor pipeline, and logic gates, down to the CMOS transistors of a NAND gate.</p>
     </header>
     <figure class="stack-film" data-stack-film>
       <div class="film-viewport">${markup(view)}</div>
@@ -1004,9 +950,8 @@ export function filmPage(view) {
         </div>
       </div>
       <figcaption class="film-caption">
-        <span class="film-chapter" data-film-chapter>${escape(spec.captions[0].chapter)}</span>
-        <p data-film-caption>${escape(spec.captions[0].text)}</p>
-        <a class="text-link" data-film-link href="${chapterHref(view, spec.chapters[0], false)}" hidden><span>${escape(spec.chapters[0].link)}</span><span class="arrow" aria-hidden="true">↗</span></a>
+        <span class="film-chapter" data-film-chapter>${escape(spec.chapters[0].name)}</span>
+          <a class="text-link" data-film-link href="${chapterHref(view, spec.chapters[0], false)}" hidden><span>${escape(spec.chapters[0].link)}</span><span class="arrow" aria-hidden="true">↗</span></a>
       </figcaption>
       <script type="application/json" data-film-spec>${json}</script>
     </figure>

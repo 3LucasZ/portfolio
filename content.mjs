@@ -260,6 +260,9 @@ export const education = {
   degree: 'B.A. Computer Science (EECS Honors) and Data Science',
   period: 'Expected May 2028',
   gpa: 'GPA 3.96',
+  awards: [
+    { name: 'ICPC Pacific Northwest Regional', result: '15th and 19th place' },
+  ],
   coursework: [
     {
       group: 'Systems',

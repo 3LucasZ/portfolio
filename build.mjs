@@ -1,4 +1,4 @@
-import { access, cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { collections, education, experience, latency, layout, profile, projects } from './content.mjs';
 import { stackTitle, stackTour, stackWalkthrough } from './stack/tour.mjs';
 import { filmPage } from './stack/film.mjs';
@@ -25,6 +25,17 @@ const homeTitle = 'Lucas Zheng | Systems & AI Infrastructure';
 const homeDescription = 'Lucas Zheng, a UC Berkeley computer science student interested in building efficient systems across the computing stack.';
 const publicURL = path => new URL(path, base).href;
 
+/* Styles and scripts are inlined so every page is self-contained: it renders
+   and animates even if a browser restores it from history without refetching
+   subresources. Font URLs inside CSS are rebased to each page's depth. */
+const sourceFile = name => readFile(new URL(name, source), 'utf8');
+const [siteCss, stackCss, filmCss, siteJs, filmJs] = await Promise.all([
+  sourceFile('site.css'), sourceFile('stack-tour.css'), sourceFile('stack-film.css'),
+  sourceFile('site.js'), sourceFile('stack-film.js'),
+]);
+const rebaseCss = (css, prefix) => css.replace(/url\((["']?)assets\//g, `url($1${prefix}assets/`);
+const inlineScript = js => js.replace(/<\/script/gi, '<\\/script');
+
 function makeView(route) {
   const prefix = '../'.repeat(route.split('/').filter(Boolean).length);
   const url = target => /^(https?:|mailto:|#)/.test(target)
@@ -36,7 +47,7 @@ function makeView(route) {
     `<a${className ? ` class="${className}"` : ''} href="${href(target)}">${escape(label)}${symbol ? arrow(symbol) : ''}</a>`;
   const img = (file, alt, { eager = false, className = '', size } = {}) =>
     `<img${className ? ` class="${className}"` : ''} src="${asset(file)}" alt="${escape(alt)}" ${size ? `width="${size[0]}" height="${size[1]}" ` : ''}${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
-  return { href, ref, asset, img };
+  return { href, ref, asset, img, prefix };
 }
 
 function nav(view, route) {
@@ -389,6 +400,11 @@ function home(view) {
       </article>`).join('')}</div>
     </section>
 
+    <section class="editorial-section work" id="work">
+      <h2>Selected work</h2>
+      <div class="experience-list">${systems.map(projectRow).join('')}</div>
+    </section>
+
     <section class="editorial-section experience education" id="education">
       <h2>Education</h2>
       <div class="experience-list">
@@ -401,12 +417,8 @@ function home(view) {
             <ul>${group.courses.map(([code, name]) => `<li><span>${escape(code)}</span>${escape(name)}</li>`).join('')}</ul>
           </div>`).join('')}</div>
         </div>
+        ${education.awards?.length ? `<div class="education-awards">${education.awards.map(award => `<p class="education-award"><strong>${escape(award.name)}</strong><span>${escape(award.result)}</span></p>`).join('')}</div>` : ''}
       </div>
-    </section>
-
-    <section class="editorial-section work" id="work">
-      <h2>Selected work</h2>
-      <div class="experience-list">${systems.map(projectRow).join('')}</div>
     </section>
 
     <section class="editorial-section work creative-work" id="creative">
@@ -511,11 +523,9 @@ async function page({ route, key, title, description, render, stack = false, fil
   <meta name="twitter:image:alt" content="${escape(title)}">
   <meta name="theme-color" content="#f3f1e9">
   <link rel="icon" href="${view.asset('favicon.png')}" type="image/png">
-  <link rel="stylesheet" href="${view.href('site.css')}">
-  ${stack ? `<link rel="stylesheet" href="${view.href('stack-tour.css')}">` : ''}
-  ${film ? `<link rel="stylesheet" href="${view.href('stack-film.css')}">
-  <script defer src="${view.href('stack-film.js')}"></script>` : ''}
-  <script defer src="${view.href('site.js')}"></script>
+  <style>${rebaseCss(siteCss, view.prefix)}</style>
+  ${stack ? `<style>${rebaseCss(stackCss, view.prefix)}</style>` : ''}
+  ${film ? `<style>${rebaseCss(filmCss, view.prefix)}</style>` : ''}
   ${schema ? `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body>
@@ -523,6 +533,8 @@ async function page({ route, key, title, description, render, stack = false, fil
   ${nav(view, route)}
   ${render(view)}
   ${footer(view)}
+  ${film ? `<script>${inlineScript(filmJs)}</script>` : ''}
+  <script>${inlineScript(siteJs)}</script>
 </body>
 </html>`;
 }

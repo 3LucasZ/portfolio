@@ -16,7 +16,6 @@
   const play = figure.querySelector('[data-film-play]');
   const replay = figure.querySelector('[data-film-replay]');
   const jumpButtons = [...figure.querySelectorAll('[data-film-jump]')];
-  const captionEl = figure.querySelector('[data-film-caption]');
   const chapterEl = figure.querySelector('[data-film-chapter]');
   const linkEl = figure.querySelector('[data-film-link]');
   const linkText = linkEl ? linkEl.querySelector('span') : null;
@@ -202,15 +201,8 @@
     }
   }
 
-  let activeCaption = '';
   let activeChapter = '';
   function paintCaption(t) {
-    let current = spec.captions[0];
-    for (const item of spec.captions) if (t >= item.t) current = item;
-    if (current.text !== activeCaption) {
-      activeCaption = current.text;
-      captionEl.textContent = current.text;
-    }
     const chapter = [...spec.chapters].reverse().find(item => item.t <= t) || spec.chapters[0];
     if (chapter.name !== activeChapter) {
       activeChapter = chapter.name;
@@ -306,7 +298,22 @@
     }, { threshold: [.01] });
     observer.observe(figure.querySelector('.film-viewport'));
   }
+  const viewport = figure.querySelector('.film-viewport');
+  const toggleControls = () => figure.toggleAttribute('data-controls-open');
+  viewport.addEventListener('click', toggleControls);
+  viewport.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    toggleControls();
+  });
   document.addEventListener('visibilitychange', schedule);
+  window.addEventListener('pageshow', () => {
+    previous = null;
+    const rect = figure.querySelector('.film-viewport').getBoundingClientRect();
+    inView = rect.bottom > 0 && rect.top < window.innerHeight;
+    draw();
+    schedule();
+  });
 
   draw();
   controls.hidden = false;

@@ -1,4 +1,13 @@
-document.querySelectorAll('.experience').forEach(section => {
+const revealSections = [...document.querySelectorAll('.experience')];
+const revealVisible = () => {
+  const limit = window.innerHeight * 0.94;
+  for (const section of revealSections) {
+    if (section.classList.contains('is-visible')) continue;
+    const rect = section.getBoundingClientRect();
+    if (rect.top < limit && rect.bottom > 0) section.classList.add('is-visible');
+  }
+};
+revealSections.forEach(section => {
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
@@ -10,6 +19,8 @@ document.querySelectorAll('.experience').forEach(section => {
     section.classList.add('is-visible');
   }
 });
+window.addEventListener('pageshow', revealVisible);
+revealVisible();
 document.querySelectorAll('[data-compare]').forEach(figure => {
   const range = figure.querySelector('input[type="range"]');
   const image = figure.querySelector('.compare-image');

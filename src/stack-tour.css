@@ -154,7 +154,7 @@
 }
 .stack-caption .text-link { white-space: nowrap; font: 500 .76rem/1.4 var(--sans); font-style: normal; }
 .stack-page { padding: clamp(25px, 4vw, 55px) 0; }
-.stack-page-plate { width: min(100%, 740px); margin-inline: auto; }
+.stack-page-plate { width: 100%; margin-inline: auto; }
 .stack-notes { max-width: 830px; margin: 40px auto 0; }
 .stack-notes > h2 { font: 450 clamp(2.6rem, 5vw, 4.6rem)/1 var(--serif); letter-spacing: -.052em; margin-bottom: 12px; }
 .stack-note { border-top: 1px solid var(--line); padding: 17px 0; }
