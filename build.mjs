@@ -1,5 +1,6 @@
 import { access, cp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { collections, experience, kingfisherCredit, latency, layout, profile, projects } from './content.mjs';
+import { collections, experience, latency, layout, profile, projects } from './content.mjs';
+import { stackTitle, stackTour, stackWalkthrough } from './stack/tour.mjs';
 
 const out = new URL('./dist/', import.meta.url);
 const source = new URL('./src/', import.meta.url);
@@ -132,47 +133,13 @@ function fieldhaven(view, eager = false) {
   </figure>`;
 }
 
-function fieldhavenCredit(view) {
-  return `<details class="image-credit">
-    <summary>Image credit</summary>
-    <p>Belted kingfisher by ${view.ref(kingfisherCredit.source, kingfisherCredit.name)}. ${view.ref(kingfisherCredit.license, 'CC BY-SA 4.0')}. Cropped for display.</p>
-  </details>`;
-}
-
-function pipelineViz() {
-  const stages = ['IF', 'ID / EX', 'MEM / WB'];
-  const instructions = ['I0', 'I1', 'I2', 'I3'];
-  const cols = 6, x0 = 56, y0 = 30, cw = 35, ch = 44, rowH = 62, gapX = 5, gapY = 14;
-  const right = x0 + cols * cw + (cols - 1) * gapX;
-  const rows = stages.map((stage, r) => {
-    const y = y0 + r * (rowH + gapY);
-    return `<text class="pipe-stage" x="${x0 - 8}" y="${y + ch / 2 + 3}" text-anchor="end">${escape(stage)}</text>
-      <line class="pipe-guide" x1="${x0}" x2="${right}" y1="${y + ch / 2}" y2="${y + ch / 2}"/>`;
-  }).join('');
-  const cycles = Array.from({ length: cols }, (_, c) =>
-    `<text class="pipe-cycle" x="${x0 + c * (cw + gapX) + cw / 2}" y="${y0 - 11}" text-anchor="middle">C${c + 1}</text>`).join('');
-  const tokens = instructions.map((name, i) => stages.map((_, r) => {
-    const x = x0 + (i + r) * (cw + gapX), y = y0 + r * (rowH + gapY);
-    return `<g class="pipe-token" style="--c:${i + r}"><rect x="${x}" y="${y}" width="${cw}" height="${ch}"/><text x="${x + cw / 2}" y="${y + ch / 2 + 4}" text-anchor="middle">${name}</text></g>`;
-  }).join('')).join('');
-  const bottom = y0 + stages.length * rowH + (stages.length - 1) * gapY;
-  return `<svg class="pipeline" viewBox="0 0 300 ${bottom + 42}" role="img" aria-label="Timing diagram: four instructions move through the IF, ID/EX, and MEM/WB stages over six clock cycles.">
-    <title>Three-stage pipeline timing</title>
-    ${cycles}${rows}${tokens}
-    <line class="pipe-axis" x1="${x0}" x2="${right}" y1="${bottom + 16}" y2="${bottom + 16}"/>
-    <path class="pipe-axis" d="M${right - 6} ${bottom + 12} L${right} ${bottom + 16} L${right - 6} ${bottom + 20}"/>
-    <text class="pipe-cycle" x="${x0}" y="${bottom + 32}">one column = one clock cycle</text>
-  </svg>`;
-}
-
-function processor(view, linked) {
-  const project = get('risc-v');
-  const plate = `<div class="processor-mat">
-      <div class="processor-plate${linked ? ' is-pipeline' : ''}">
-        <div class="plate-header eyebrow">RISC-V ${linked ? 'pipeline' : 'floorplan'} ${linked ? arrow() : ''}</div>
+function processor(view) {
+  return `<figure class="processor media-figure">
+    <div class="processor-mat">
+      <div class="processor-plate">
+        <div class="plate-header eyebrow">RISC-V floorplan</div>
         <div class="plate-body">
-          ${linked ? `<div class="pipeline-viz">${pipelineViz()}</div>` :
-            `<div class="silicon">${view.img(layout.image, layout.alt, { eager: true, size: [1000,1330] })}</div>`}
+          <div class="silicon">${view.img(layout.image, layout.alt, { eager: true, size: [1000,1330] })}</div>
           <div class="plate-details">
             <div><strong>3</strong><span>pipeline stages</span></div>
             <div><strong>19.375<small> ns</small></strong><span>post-route critical path</span></div>
@@ -180,10 +147,8 @@ function processor(view, linked) {
           </div>
         </div>
       </div>
-    </div>`;
-  return `<figure class="processor media-figure">
-    ${linked ? `<a class="processor-link" href="${view.href(work(project))}" aria-label="Read the RISC-V case study">${plate}</a>` :
-      `${plate}<figcaption>${escape(layout.caption)}</figcaption>`}
+    </div>
+    <figcaption>${escape(layout.caption)}</figcaption>
   </figure>`;
 }
 
@@ -191,7 +156,7 @@ function media(view, item, label) {
   switch (item.type) {
     case 'comparison': return compare(view, item, label, true);
     case 'benchmark': return benchmark();
-    case 'layout': return processor(view, false);
+    case 'layout': return processor(view);
     case 'flow': return diagram(item, 'request-flow');
     case 'fieldhaven': return fieldhaven(view, true);
     case 'image': return photo(view, item, {eager:true});
@@ -207,17 +172,31 @@ function home(view) {
 
   const projectRow = project => {
     const preview = ['image', 'video'].includes(project.media?.type) ? project.media : null;
+    const portrait = preview?.type === 'video' && preview.portrait;
     const previewMarkup = !preview ? '' :
-      preview.type === 'video' ? film(view, preview, { className: 'row-preview', caption: false }) :
+      preview.type === 'video' ? film(view, preview, { className: `row-preview${portrait ? ' row-preview--portrait' : ''}`, caption: false }) :
       view.img(preview.image, preview.alt, { className: 'row-preview' });
-    return `<a class="experience-row project-row${preview ? ' has-preview' : ''}" href="${view.href(work(project))}">
+    return `<a class="experience-row project-row${preview ? ' has-preview' : ''}${portrait ? ' has-portrait-preview' : ''}" href="${view.href(work(project))}">
         <div><h3>${escape(project.title)}${arrow()}</h3><p>${escape(project.category)}</p></div>
         <p>${escape(project.description)}</p>${previewMarkup}
       </a>`;
   };
-  const collectionRow = collection => `<a class="experience-row project-row" href="${view.href(collectionPath(collection))}">
-        <div><h3>${escape(collection.title)}${arrow()}</h3><p>Collection</p></div>
-        <p>${escape(collection.description)}</p>
+  const collectionPreview = item => {
+    if (item.type === 'pan') return `<figure class="row-preview-item row-preview-item--pan">
+          <div class="preview-frame preview-pan" role="img" aria-label="${escape(item.alt)}"><div class="preview-pan-track">${view.img(item.image, '')}${view.img(item.image, '')}</div></div>
+        </figure>`;
+    if (item.type === 'blend') return `<figure class="row-preview-item row-preview-item--blend">
+          <div class="preview-frame preview-blend" role="img" aria-label="${escape(item.alt)}">${view.img(item.image, '')}${view.img(item.hard, '', { className: 'preview-blend-hard' })}</div>
+        </figure>`;
+    return `<figure class="row-preview-item">
+          <div class="preview-frame">${view.img(item.image, item.alt)}</div>
+          <figcaption>${escape(item.label)}</figcaption>
+        </figure>`;
+  };
+  const collectionRow = collection => `<a class="experience-row project-row${collection.previews?.length ? ' has-previews' : ''}" href="${view.href(collection.external ? collection.original : collectionPath(collection))}"${collection.external ? ' target="_blank" rel="noopener"' : ''}>
+        <div><h3>${escape(collection.title)}${arrow()}</h3></div>
+        <p>${escape(collection.description)}</p>${collection.previews?.length ? `
+        <div class="row-previews">${collection.previews.map(collectionPreview).join('')}</div>` : ''}
       </a>`;
 
   return `<main id="main" class="wrap home">
@@ -228,6 +207,7 @@ function home(view) {
         <p class="hero-intro">${escape(profile.intro)}</p>
         ${social(view)}
       </div>
+      ${stackTour(view)}
     </section>
 
     ${current.map(project => `<a class="current" href="${view.href(work(project))}">
@@ -273,14 +253,13 @@ function projectPage(view, project) {
       </div>
     </header>
     <div class="case-showcase${project.diagram ? ' case-with-diagram' : ''}">
-      <div class="case-hero case-${project.slug}">${media(view, project.media, 'Image comparison')}</div>
+      <div class="case-hero case-${project.slug}"${project.media.type === 'layout' ? ' id="physical-layout"' : ''}>${media(view, project.media, 'Image comparison')}</div>
       ${project.diagram ? diagram(project.diagram, 'instruction-trace') : ''}
     </div>
     <div class="case-article">
       ${project.sections.map(section => `<section class="case-section"><h2>${escape(section.title)}</h2><p>${escape(section.text)}</p></section>`).join('')}
     </div>
     ${project.gallery ? `<div class="case-gallery">${project.gallery.map(item => photo(view, item)).join('')}</div>` : ''}
-    ${project.slug === 'fieldhaven' ? fieldhavenCredit(view) : ''}
     <a class="next-project" href="${view.href(work(next))}"><span class="eyebrow">Next project</span><strong>${escape(next.title)}</strong>${arrow()}</a>
   </main>`;
 }
@@ -314,7 +293,7 @@ async function socialImage(key) {
   }
 }
 
-async function page({ route, key, title, description, render }) {
+async function page({ route, key, title, description, render, stack = false }) {
   const view = makeView(route);
   const image = publicURL(await socialImage(key));
   const canonical = publicURL(route);
@@ -352,6 +331,8 @@ async function page({ route, key, title, description, render }) {
   <meta name="theme-color" content="#f3f1e9">
   <link rel="icon" href="${view.asset('favicon.png')}" type="image/png">
   <link rel="stylesheet" href="${view.href('site.css')}">
+  ${stack ? `<link rel="stylesheet" href="${view.href('stack-tour.css')}">
+  <script defer src="${view.href('stack-tour.js')}"></script>` : ''}
   <script defer src="${view.href('site.js')}"></script>
   ${schema ? `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
@@ -365,7 +346,8 @@ async function page({ route, key, title, description, render }) {
 }
 
 const pages = [
-  { route:'', key:'home', title:homeTitle, description:homeDescription, render:home },
+  { route:'', key:'home', title:homeTitle, description:homeDescription, render:home, stack:true },
+  { route:'stack/', key:'home', title:stackTitle + ' | Lucas Zheng', description:'Follow one calculation from a neural network through a compiler, virtual memory, RISC-V execution, and digital gates to a physical chip layout.', render:stackWalkthrough, stack:true },
   ...projects.map(project => ({
     route: work(project),
     key: project.slug,
@@ -373,7 +355,7 @@ const pages = [
     description: project.description,
     render: view => projectPage(view, project),
   })),
-  ...collections.map(collection => ({
+  ...collections.filter(collection => !collection.external).map(collection => ({
     route: collectionPath(collection),
     key: collection.slug,
     title: collection.title + ' | Lucas Zheng',
@@ -388,6 +370,8 @@ await Promise.all([
   cp(new URL('assets/', source), new URL('assets/', out), { recursive:true }),
   cp(new URL('site.css', source), new URL('site.css', out)),
   cp(new URL('site.js', source), new URL('site.js', out)),
+  cp(new URL('stack-tour.css', source), new URL('stack-tour.css', out)),
+  cp(new URL('stack-tour.js', source), new URL('stack-tour.js', out)),
   writeFile(new URL('.nojekyll', out), ''),
   writeFile(new URL('robots.txt', out), 'User-agent: *\nAllow: /\nSitemap: ' + publicURL('sitemap.xml') + '\n'),
   writeFile(new URL('sitemap.xml', out), `<?xml version="1.0" encoding="UTF-8"?>

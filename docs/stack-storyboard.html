@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From algorithms to silicon · Storyboard</title>
+<link rel="stylesheet" href="../src/site.css">
+<style>
+  .sheet { width:min(100% - 44px,1120px); margin:auto; padding:44px 0; }
+  .sheet header { border-top:1px solid var(--line); padding:19px 0 26px; }
+  .sheet h1 { font:420 clamp(3rem,7vw,6.5rem)/.92 var(--serif); letter-spacing:-.06em; margin:9px 0; }
+  .sheet h1 em { color:var(--green); font-weight:420; }
+  .sheet header p { max-width:65ch; color:var(--muted); }
+  .board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px 17px; }
+  .board article { border-top:1px solid var(--line); padding-top:10px; }
+  .board h2 { font:520 1.62rem/1.07 var(--serif); letter-spacing:-.035em; margin:7px 0 4px; }
+  .board p { font-size:.88rem; color:var(--muted); }
+  .time { font:.68rem/1.4 var(--mono); color:var(--green); }
+  .panel { display:block; width:100%; height:auto; background:#eae6da; margin-top:7px; }
+  .panel .wire { stroke:#526e59; stroke-width:1.35; fill:none; }
+  .panel .node { stroke:#526e59; stroke-width:1.45; fill:#f6f1e5; }
+  .panel .spot { stroke:#a17141; stroke-width:1.5; fill:#ecd7b4; }
+  .panel .trace { stroke:#a17141; stroke-width:1.8; fill:none; }
+  .panel text { fill:#2f4f3d; font:10px var(--mono); }
+  .panel .large { font:29px var(--serif); }
+  .panel .invert { fill:#f6ebd3; }
+  .panel .die { fill:#203a2f; }
+  .notes { border-top:1px solid var(--line); margin-top:29px; padding-top:14px; display:grid; grid-template-columns:1fr 1fr; gap:20px; color:var(--muted); font-size:.88rem; }
+  .notes h2 { font:510 1.55rem/1.1 var(--serif); color:var(--ink); margin-bottom:5px; }
+  @media(max-width:820px) { .board {grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media(max-width:510px) { .board,.notes {grid-template-columns:1fr;} .sheet {padding-top:25px;} }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header>
+    <p class="eyebrow">Storyboard · 29 seconds</p>
+    <h1>From algorithms <em>to silicon</em></h1>
+    <p>One calculation keeps reappearing. A brass signal identifies the piece of the diagram the camera will enter next.</p>
+  </header>
+  <div class="board">
+    <article>
+      <span class="time">0.0–3.4 s</span>
+      <svg class="panel" viewBox="0 0 230 108" role="img" aria-label="Two inputs converge on the middle neuron, which is circled in brass">
+        <path class="wire" d="M46 30L113 22M46 30L113 54M46 30L113 86M46 77L113 22M46 77L113 54M46 77L113 86M113 22L182 37M113 54L182 37M113 54L182 72M113 86L182 72"/>
+        <path class="trace" d="M46 30L113 54 182 37M46 77L113 54"/>
+        <circle class="node" cx="46" cy="30" r="11"/><circle class="node" cx="46" cy="77" r="11"/>
+        <circle class="node" cx="113" cy="22" r="7"/><circle class="node" cx="113" cy="86" r="7"/>
+        <circle class="spot" cx="113" cy="54" r="16"/><circle class="node" cx="182" cy="37" r="8"/><circle class="node" cx="182" cy="72" r="8"/>
+        <text x="43" y="34">3</text><text x="43" y="81">3</text>
+      </svg>
+      <h2>The network</h2>
+      <p>Two activations enter from the left. Highlight the middle neuron as it fires, then move the camera into its outline.</p>
+    </article>
+    <article>
+      <span class="time">3.4–6.1 s</span>
+      <svg class="panel" viewBox="0 0 230 108" role="img" aria-label="The weighted inputs sum to nine, then pass through ReLU">
+        <path class="wire" d="M35 37H78L113 54M35 71H78L113 54H187"/>
+        <circle class="spot" cx="113" cy="54" r="15"/>
+        <text x="24" y="34">2·3</text><text x="24" y="69">1·3</text>
+        <text x="109" y="58">+</text><text x="147" y="46">ReLU</text><text class="large" x="186" y="64">9</text>
+      </svg>
+      <h2>Inside a neuron</h2>
+      <p>Reveal <code>max(0, 2·3 + 1·3) = 9</code>. Bracket the sum so its shape can reappear as an assignment in code.</p>
+    </article>
+    <article>
+      <span class="time">6.1–11.7 s</span>
+      <svg class="panel" viewBox="0 0 230 108" role="img" aria-label="A source expression becomes a tree and then intermediate operations and assembly">
+        <text x="16" y="24">z = 2*a + b</text>
+        <path class="wire" d="M48 38L30 65M48 38L72 65M30 65L17 85M30 65L41 85M80 66H111"/>
+        <circle class="spot" cx="48" cy="38" r="8"/><text x="45" y="42">+</text>
+        <text x="25" y="69">×</text><text x="68" y="69">b</text>
+        <rect class="node" x="115" y="18" width="97" height="70"/><text x="125" y="40">shl • add</text>
+        <path class="wire" d="M125 50H204"/><text x="125" y="69">slli • add</text>
+      </svg>
+      <h2>Source into instructions</h2>
+      <p>Pass through the expression’s syntax tree and a compact integer IR. The highlighted <code>add</code> becomes a fetched instruction.</p>
+    </article>
+    <article>
+      <span class="time">11.7–16.0 s</span>
+      <svg class="panel" viewBox="0 0 230 108" role="img" aria-label="The active process’s virtual instruction address retains its offset through a two-level page-table walk">
+        <text x="17" y="26">process ready → running</text>
+        <path class="wire" d="M27 47H71L92 72H150L172 47H209"/>
+        <path class="trace" d="M27 47H209"/>
+        <rect class="node" x="83" y="63" width="30" height="19"/><rect class="node" x="130" y="63" width="30" height="19"/>
+        <text x="88" y="76">L1</text><text x="135" y="76">L0</text>
+        <text x="18" y="37">VA …234</text><text x="165" y="37">PA …234</text>
+      </svg>
+      <h2>A process and its pages</h2>
+      <p>The scheduler selects the process. The MMU walks Sv32 page tables for its instruction fetch, returning the same <code>234</code> offset in a different frame.</p>
+    </article>
+    <article>
+      <span class="time">16.0–19.7 s</span>
+      <svg class="panel" viewBox="0 0 230 108" role="img" aria-label="Instructions overlap in five pipeline stages, with an amber forwarded result returning to Execute">
+        <path class="wire" d="M29 54H200M70 54V88M160 54V87"/>
+        <path class="trace" d="M159 44V22H115V44"/>
+        <rect class="node" x="17" y="45" width="26" height="19"/><rect class="node" x="57" y="45" width="26" height="19"/>
+        <rect class="spot" x="102" y="43" width="26" height="23"/><rect class="node" x="147" y="45" width="26" height="19"/>
+        <rect class="node" x="187" y="45" width="26" height="19"/>
+        <text x="23" y="58">IF</text><text x="63" y="58">ID</text><text x="108" y="58">EX</text><text x="150" y="58">MEM</text><text x="193" y="58">WB</text>
+      </svg>
+      <h2>Into the pipeline</h2>
+      <p>Show an illustrative five-stage core. <code>SLLI</code> produces 6 one cycle ahead and forwards it into the dependent <code>ADD</code>. Enter Execute.</p>
+    </article>
+    <article>
+      <span class="time">19.7–21.6 s</span>
+      <svg class="panel" viewBox="0 0 230 108" role="img" aria-label="Two register operands enter an ALU and produce nine">
+        <path class="trace" d="M28 35H86M28 74H86M158 54H204"/>
+        <path class="spot" d="M84 20L158 38V71L84 89V66L94 54 84 42Z"/>
+        <text x="26" y="29">6</text><text x="26" y="68">3</text><text class="large" x="112" y="64">+</text><text class="large" x="191" y="49">9</text>
+      </svg>
+      <h2>The ALU</h2>
+      <p>Two operands enter opposite arms of a simple ALU symbol. The plus sign grows into a row of bit adders.</p>
+    </article>
+    <article>
+      <span class="time">21.6–24.0 s</span>
+      <svg class="panel" viewBox="0 0 230 108" role="img" aria-label="A carry propagates from the right toward the more significant bits of a four-bit adder">
+        <path class="trace" d="M199 55H29"/>
+        <rect class="node" x="26" y="40" width="34" height="31"/><rect class="spot" x="73" y="40" width="34" height="31"/>
+        <rect class="node" x="120" y="40" width="34" height="31"/><rect class="node" x="167" y="40" width="34" height="31"/>
+        <text x="37" y="31">00</text><text x="84" y="31">10</text><text x="131" y="31">11</text><text x="178" y="31">01</text>
+        <text x="40" y="88">1</text><text x="87" y="88">0</text><text x="134" y="88">0</text><text x="181" y="88">1</text>
+      </svg>
+      <h2>The ripple</h2>
+      <p>Resolve <code>0110 + 0011 = 1001</code> from right to left. Select bit 2, where an incoming carry propagates.</p>
+    </article>
+    <article>
+      <span class="time">24.0–26.7 s</span>
+      <svg class="panel" viewBox="0 0 230 108" role="img" aria-label="A full adder uses two XOR gates, two AND gates, and an OR gate">
+        <path class="wire" d="M22 29H70M22 48H70M47 29V76H70M47 48V87H70M106 39H124V26H143M106 39H124V65H143M106 82H174V89H190M163 69H177V80H190M163 25H208"/>
+        <rect class="spot" x="70" y="29" width="36" height="20"/><rect class="node" x="70" y="72" width="36" height="20"/>
+        <rect class="node" x="143" y="15" width="36" height="20"/><rect class="spot" x="143" y="57" width="36" height="20"/><rect class="spot" x="190" y="77" width="26" height="18"/>
+        <text x="78" y="42">XOR</text><text x="78" y="85">AND</text><text x="151" y="28">XOR</text><text x="151" y="70">AND</text><text x="197" y="90">OR</text>
+      </svg>
+      <h2>One bit, five gates</h2>
+      <p>Follow the active branches of a full adder. For this slice the sum is 0 and the carry out is 1. The final wire leads into the chip.</p>
+    </article>
+    <article>
+      <span class="time">26.7–29.2 s</span>
+      <svg class="panel" viewBox="0 0 230 108" role="img" aria-label="The final composition pairs the result nine with an actual project ASIC layout">
+        <rect class="die" x="0" y="0" width="230" height="108"/>
+        <rect x="128" y="11" width="69" height="86" fill="#2c4939" stroke="#a5ac87"/>
+        <path d="M137 19V89M145 19V89M153 19V89M161 19V89M169 19V89M177 19V89M185 19V89" stroke="#b29c74" stroke-width=".7"/>
+        <rect x="142" y="43" width="41" height="12" fill="#ba8e61"/>
+        <text class="large invert" x="48" y="65">9</text><text class="invert" x="31" y="82">result</text>
+      </svg>
+      <h2>Physical layout</h2>
+      <p>Settle on the existing routed SkyWater 130 nm coursework image, paired with the same result. Hold here until replay.</p>
+    </article>
+  </div>
+  <div class="notes">
+    <section><h2>Camera and color</h2><p>Move toward the active part of each diagram and reveal the next scale inside it. The opening rounds into a rectangular frame at software and layout boundaries. Use warm paper, forest ink, and brass for a value or path in motion. Save the dark field for the final die view.</p></section>
+    <section><h2>Scope</h2><p>Use the CS 189/180/170 and EECS 126/127 material for the model, CS 164 for lowering, CS 162/168 for execution context, CS 152/61C for the illustrative pipeline, and EECS 151/151LA for logic and physical design. The example core and memory system illustrate the concepts. The portfolio’s physical layout comes from the separate three-stage course project.</p></section>
+  </div>
+</main>
+</body>
+</html>

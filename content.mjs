@@ -172,7 +172,14 @@ export const projects = [
     context: 'Independent project · Web app',
     stack: 'React · TypeScript · MapLibre GL JS',
     metric: ['100', 'Bay Area species in the catalog'],
-    media: { type: 'fieldhaven' },
+    media: {
+      type: 'video',
+      portrait: true,
+      sources: { webm: 'projects/fieldhaven-demo.webm', mp4: 'projects/fieldhaven-demo.mp4' },
+      poster: 'projects/fieldhaven-demo-poster.webp',
+      alt: 'Screen recording of the Fieldhaven app: the Bay Area habitat atlas, recording an Anna’s Hummingbird sighting, the new species screen, and the collection updating to 1 of 100 species',
+      caption: 'A sighting in the live app: the Atlas, recording Anna’s Hummingbird, and the collection updating.',
+    },
     sections: [
       { title: 'Design around a sighting', text: 'The identification flow narrows the catalog using observable traits. Confirming a sighting adds the bird to every relevant collection. One species record feeds the field guide, sighting flow, habitat views, and collection progress.' },
       { title: 'Turn habitat data into something you can browse', text: 'The MapLibre atlas layers six habitat types over a Bay Area map with terrain and hillshade. Habitat overlays change with zoom, and species views highlight compatible habitat based on documented preferences.' },
@@ -217,7 +224,7 @@ export const projects = [
       { title: 'Use edges when the exposures disagree', text: 'I compared Euclidean distance and normalized cross-correlation. Sobel gradient magnitudes helped match structures across channels when brightness differed. I published the aligned results and the measured offsets in the original write-up.' },
       { title: 'Treat color transfer as a separate experiment', text: 'Once the channels lined up, I tried color transfer as a separate enhancement. The example above shows an original grayscale exposure alongside that later color result.' },
     ],
-    links: [['Read the original write-up', vision + 'p1.html'], ['Explore the computer vision collection', 'collections/computer-vision/']],
+    links: [['Read the original write-up', vision + 'p1.html'], ['Explore the computer vision collection', vision + 'index.html']],
   },
 ];
 
@@ -230,6 +237,7 @@ export const collections = [
     title: 'Computer vision & photography',
     description: 'Image reconstruction, frequencies, flow models, mosaics, and experiments from my CS 180 portfolio.',
     original: vision + 'index.html',
+    external: true,
     cover: 'projects/valley.webp',
     items: [
       archiveEntry('Camera & perspective', 'Camera geometry', 'Perspective, focal length, and a practical dolly-zoom experiment.', vision + 'p0.html', 'archive/camera.webp'),
@@ -240,12 +248,17 @@ export const collections = [
       archiveEntry('Worlds', 'Video restyling', 'A project on transforming a scene while keeping its filmed pedestrians.', 'https://cs-180-final-project-git-claude-36833c-garysun08-9898s-projects.vercel.app/writeup/', 'projects/worlds.webp'),
       archiveEntry('Experiments', 'Visual studies', 'Optical illusions, morphs, texture synthesis, and image analogies.', vision + 'experiments.html', 'archive/experiments.webp'),
     ],
+    previews: [
+      { type: 'pan', image: 'collections/panorama-loop.webp', alt: 'Closed-loop panorama of a Berkeley courtyard, scrolling continuously', },
+      { type: 'blend', image: 'collections/blend-blended.webp', hard: 'collections/blend-hard.webp', alt: 'Lake and lava blended with multiresolution blending, cross-fading from a hard-mask composite', },
+    ],
   },
   {
     slug: 'early-builds',
     title: 'Early builds',
     description: 'Robotics, embedded systems, IoT, and hackathon projects from the original portfolio.',
     original: early,
+    external: true,
     cover: 'archive/hackbot.webp',
     items: [
       archiveEntry('Hackbot', 'Robotics', 'A mobile robot for autonomous driving, VR teleoperation, and LiDAR mapping.', early + 'hackbot.html', 'archive/hackbot.webp', 'archive/hackbot.mp4'),
@@ -261,6 +274,12 @@ export const collections = [
       archiveEntry('blockie.io', 'Game', 'An early browser multiplayer game.', early + 'blockie.html', 'archive/blockie.webp'),
       archiveEntry('Lectures', 'Demos', 'Talks and demonstrations from the original portfolio.', early + 'lectures.html'),
       archiveEntry('Course projects', 'Coursework', 'Earlier builds and experiments from coursework.', early + 'courses.html'),
+    ],
+    previews: [
+      { type: 'image', image: 'archive/hackbot.webp', alt: 'Hackbot mobile robot', label: 'Hackbot' },
+      { type: 'image', image: 'archive/jetbot.webp', alt: 'Jetbot Jetson Nano robot', label: 'Jetbot' },
+      { type: 'image', image: 'archive/flysafe.webp', alt: 'FlySafe altimeter modules', label: 'FlySafe' },
+      { type: 'image', image: 'archive/ezcheck.webp', alt: 'EZCheck hardware access modules', label: 'EZCheck' },
     ],
   },
 ];
