@@ -61,9 +61,9 @@ export const addWord = 0x00b28533;
 export const chapters = [
   { id: 'model', name: 'Model', label: 'Machine learning', inspect: 5.16, href: 'work/alexnet/', link: 'AlexNet study' },
   { id: 'compiler', name: 'Compiler', label: 'Languages and compilers', inspect: 10.65, href: 'stack/index.html#compiler', link: 'ChocoPy notes' },
-  { id: 'os', name: 'OS', label: 'Operating systems', inspect: 14.93, href: 'stack/index.html#memory', link: 'Memory notes' },
-  { id: 'cpu', name: 'CPU', label: 'Computer architecture', inspect: 18.65, href: 'work/risc-v/', link: 'RISC-V study' },
-  { id: 'logic', name: 'Logic', label: 'Digital logic and silicon', inspect: 25.68, href: 'work/risc-v/index.html#physical-layout', link: 'ASIC layout' },
+  { id: 'os', name: 'Runtime', label: 'Operating systems', inspect: 14.93, href: 'stack/index.html#memory', link: 'Memory notes' },
+  { id: 'cpu', name: 'Processor', label: 'Computer architecture', inspect: 18.65, href: 'work/risc-v/', link: 'RISC-V study' },
+  { id: 'logic', name: 'Silicon', label: 'Digital logic and silicon', inspect: 25.68, href: 'work/risc-v/index.html#physical-layout', link: 'ASIC layout' },
 ];
 
 // Times are in seconds. Entry and exit are points in the shared SVG viewBox.

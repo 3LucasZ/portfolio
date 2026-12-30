@@ -1,22 +1,19 @@
 import { escape, renderArt } from './art.mjs';
 import { assembly, binary, chapters, computation, hex, ir, shots, source, title, translation } from './data.mjs';
 
-const heading = 'From algorithms <em>to silicon</em>';
 const icon = art => `<svg aria-hidden="true" viewBox="0 0 20 20">${art}</svg>`;
 
 export function stackTour(view, { standalone = false } = {}) {
-  const tag = standalone ? 'h1' : 'h2';
   const fallback = standalone ? '#calculation' : 'stack/index.html#calculation';
-  return `<figure class="stack-tour" data-stack-tour aria-labelledby="stack-title">
-    <${tag} class="stack-title" id="stack-title">${heading}</${tag}>
+  return `<figure class="stack-tour" data-stack-tour>
     <div class="stack-viewport">
       ${renderArt(view.asset('projects/riscv-routed.webp'))}
     </div>
     <div class="stack-controls" data-stack-controls hidden>
       <input class="stack-range" aria-label="Timeline position" type="range" min="0" max="${shots.at(-1).end}" step="0.05" value="0">
       <div class="stack-control-row">
-        <div class="stack-chapters" role="group" aria-label="Explore a layer">
-          ${chapters.map(({id, name, label, inspect, href, link}) => `<button type="button"
+        <div class="stack-chapters" role="group" aria-label="Follow the computation">
+          ${chapters.map(({id, name, label, inspect, href, link}, index) => `${index ? '<span class="stack-sep" aria-hidden="true">›</span>' : ''}<button type="button"
             data-chapter-button="${id}" data-inspect="${inspect}" data-href="${standalone && href.startsWith('stack/index.html#') ? view.href(href.slice('stack/index.html'.length)) : view.href(href)}"
             data-link="${escape(link)}" aria-label="${escape(name + ' · ' + label)}">${name}</button>`).join('')}
         </div>

@@ -74,7 +74,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
   flex-direction: column;
   width: fit-content;
   margin-left: -.052em;
-  font: 400 clamp(5.7rem, 10.5vw, 10.45rem)/.79 var(--serif);
+  font: 400 clamp(4.7rem, 8.7vw, 8.7rem)/.79 var(--serif);
   letter-spacing: -.064em;
 }
 .hero-focus { margin-top: 28px; font: 625 clamp(1.13rem, 1.76vw, 1.58rem)/1.22 var(--sans); letter-spacing: -.035em; }
@@ -301,7 +301,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 @media (max-width: 1040px) {
   .wrap { width: calc(100% - 72px); }
   .hero { gap: 5vw; }
-  .hero h1 { font-size: clamp(5.1rem, 11vw, 8.4rem); }
+  .hero h1 { font-size: clamp(4.3rem, 9.1vw, 7rem); }
   .plate-header { font-size: .63rem; }
   .plate-details div span, .plate-details p { font-size: .61rem; }
 }
@@ -313,7 +313,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
   .resume { gap: 4px; font-size: .81rem; padding: 7px; }
   .hero { grid-template-columns: minmax(0,1fr); gap: 22px; padding: 34px 0 20px; }
   .hero-copy { padding: 0; }
-  .hero h1 { font-size: clamp(5rem, 20vw, 8.9rem); }
+  .hero h1 { font-size: clamp(4.2rem, 16.6vw, 7.4rem); }
   .hero-focus { margin-top: 20px; }
   .hero-intro { margin-top: 7px; }
   .social-links { margin-top: 9px; }

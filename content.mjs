@@ -168,7 +168,7 @@ export const projects = [
     title: 'Fieldhaven',
     category: 'Nature & mapping',
     group: 'creative',
-    description: 'A field guide, sighting journal, and pocket collection for 100 Bay Area bird species.',
+    description: 'A field guide, sighting journal, and pocket collection for Bay Area bird species.',
     context: 'Independent project · Web app',
     stack: 'React · TypeScript · MapLibre GL JS',
     metric: ['100', 'Bay Area species in the catalog'],
@@ -193,7 +193,7 @@ export const projects = [
     title: 'Kasumi',
     category: 'Multiplayer game',
     group: 'creative',
-    description: 'A strategy card game with hidden formations, private two-player rooms, and an ink-wash tabletop.',
+    description: 'An aesthetic and technological twist on the card game Scrimish.',
     context: 'Independent project · Browser game',
     stack: 'JavaScript · WebSockets · Cloudflare Durable Objects',
     media: {
@@ -235,7 +235,7 @@ export const collections = [
   {
     slug: 'computer-vision',
     title: 'Computer vision & photography',
-    description: 'Image reconstruction, frequencies, flow models, mosaics, and experiments from my CS 180 portfolio.',
+    description: 'Image reconstruction, frequencies, flow models, mosaics, and experiments.',
     original: vision + 'index.html',
     external: true,
     cover: 'projects/valley.webp',
@@ -256,7 +256,7 @@ export const collections = [
   {
     slug: 'early-builds',
     title: 'Early builds',
-    description: 'Robotics, embedded systems, IoT, and hackathon projects from the original portfolio.',
+    description: 'Robotics, embedded systems, IoT, and hackathon projects.',
     original: early,
     external: true,
     cover: 'archive/hackbot.webp',

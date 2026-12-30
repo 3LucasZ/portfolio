@@ -289,22 +289,14 @@ export function renderArt(layout) {
   return `<svg class="stack-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"
     role="img" aria-label="Technical illustration tracing a neuron’s calculation from a neural network to a chip layout">
     <defs>
-      <radialGradient id="stack-paper" cx=".48" cy=".36" r=".78">
-        <stop offset="0" stop-color="#f5efe2"/><stop offset="1" stop-color="#e6e0d1"/>
-      </radialGradient>
       <radialGradient id="stack-die" cx=".6" cy=".48" r=".6">
         <stop offset="0" stop-color="#2d4d3d"/><stop offset="1" stop-color="#1c3328"/>
       </radialGradient>
-      <pattern id="stack-dots" width="23" height="23" patternUnits="userSpaceOnUse">
-        <circle cx="1" cy="1" r=".62" fill="#758270" opacity=".27"/>
-      </pattern>
       <clipPath id="stack-iris" clipPathUnits="userSpaceOnUse"><rect data-iris x="320" y="215" width="0" height="0"/></clipPath>
     </defs>
     ${shots.map(({id, chapter, end, iris, frame, entry, exit, caption}, index) => `
       <g data-shot="${id}" data-chapter="${chapter}" data-end="${end}" data-iris-time="${iris}"${frame ? ' data-iris-frame' : ''}
         data-entry="${entry.join(' ')}" data-exit="${exit.join(' ')}" data-caption="${escape(caption)}"${index ? ' display="none"' : ''}>
-    <rect width="${width}" height="${height}" fill="url(#stack-paper)"/>
-    <rect x="19" y="18" width="602" height="394" fill="url(#stack-dots)"/>
     ${wire('M22 47V22H47M593 22H618V47M22 383V408H47M593 408H618V383', 'guide')}
         <g data-plane>${draw[id](layout)}</g>
       </g>`).join('')}
