@@ -1,3 +1,16 @@
+const experience = document.querySelector('.experience');
+if (experience) {
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      experience.classList.add('is-visible');
+      observer.disconnect();
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    observer.observe(experience);
+  } else {
+    experience.classList.add('is-visible');
+  }
+}
 document.querySelectorAll('[data-compare]').forEach(figure => {
   const range = figure.querySelector('input[type="range"]');
   const image = figure.querySelector('.compare-image');

@@ -1,6 +1,7 @@
 import { access, cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { collections, experience, latency, layout, profile, projects } from './content.mjs';
 import { stackTitle, stackTour, stackWalkthrough } from './stack/tour.mjs';
+import { filmPage } from './stack/film.mjs';
 
 const out = new URL('./dist/', import.meta.url);
 const source = new URL('./src/', import.meta.url);
@@ -13,6 +14,9 @@ if (!base.pathname.endsWith('/')) base.pathname += '/';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
+const rich = value => escape(value)
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="inline-link" href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 const arrow = (symbol = '↗') => `<span class="arrow" aria-hidden="true">${symbol}</span>`;
 const get = slug => projects.find(project => project.slug === slug);
 const work = project => `work/${project.slug}/`;
@@ -110,6 +114,87 @@ function benchmark() {
   </figure>`;
 }
 
+function speedupChart() {
+  const rows = [['Baseline', 100, '100%', ''], ['Optimized', 16, '16%', 'is-opt']];
+  return `<div class="perf-chart">
+      <div class="perf-head"><span>Relative execution time</span><span>lower is better</span></div>
+      ${rows.map(([label, width, value, cls]) => `<div class="perf-row"><span class="perf-label">${label}</span><span class="perf-track" aria-hidden="true"><i class="${cls}" style="--w:${width}%"></i></span><span class="perf-value">${value}</span></div>`).join('')}
+    </div>`;
+}
+
+function tensorVisual() {
+  const input = ['120210', '012021', '201102', '110210', '021021', '202110'];
+  const kernel = ['2112', '1221', '2112', '1221'];
+  const iColors = ['#eae5d6', '#b6c7b3', '#2f5944'];
+  const kColors = ['#e6d8bf', '#c29a6b', '#97653c'];
+  const cells = (grid, x, y, size, gap, colors) => grid.map((row, r) =>
+    [...row].map((value, c) => `<rect x="${x + c * (size + gap)}" y="${y + r * (size + gap)}" width="${size}" height="${size}" rx="1.2" fill="${colors[+value]}" stroke="#778a74" stroke-width=".6"/>`).join('')).join('');
+  const iSize = 24, iGap = 4, ix = 14, iy = 10;
+  const kSize = 21, kGap = 4, kx = 226, ky = 44;
+  return `<svg class="work-svg" viewBox="0 0 360 204" role="img" aria-label="Diagram of an input tensor grid multiplied by a smaller kernel grid">
+    ${cells(input, ix, iy, iSize, iGap, iColors)}
+    <rect x="${ix + (iSize + iGap)}" y="${iy + (iSize + iGap)}" width="${3 * iSize + 2 * iGap}" height="${3 * iSize + 2 * iGap}" rx="2" fill="none" stroke="#9d6439" stroke-width="1.4" stroke-dasharray="3 3"/>
+    ${cells(kernel, kx, ky, kSize, kGap, kColors)}
+    <text class="visual-op" x="201" y="101" text-anchor="middle">×</text>
+    <text class="visual-label" x="${ix + 82}" y="197" text-anchor="middle">Input tensor</text>
+    <text class="visual-label" x="${kx + 48}" y="197" text-anchor="middle">Kernel</text>
+  </svg>`;
+}
+
+function pipelineVisual() {
+  const boxes = [
+    { x: 4, name: 'IF', sub: 'Fetch', exec: false },
+    { x: 128, name: 'EX', sub: 'Decode · ALU', exec: true },
+    { x: 252, name: 'MEM/WB', sub: 'Memory · WB', exec: false },
+  ];
+  return `<svg class="work-svg" viewBox="0 0 360 152" role="img" aria-label="Three-stage pipeline diagram: IF to EX to MEM/WB, with synchronous instruction and data memories at the stage boundaries">
+    <path d="M108 59H128M232 59H252" stroke="#456250" stroke-width="1.3" fill="none"/>
+    <path d="M118 24V96M242 24V96" stroke="#9d6439" stroke-width="1" stroke-dasharray="2 4" fill="none" opacity=".75"/>
+    ${boxes.map(({ x, name, sub, exec }) => `<g>
+      <rect x="${x}" y="30" width="104" height="58" rx="2.5" fill="${exec ? '#2f5444' : '#f5f2e8'}" stroke="${exec ? '#2f5444' : '#456250'}" stroke-width="1.3"/>
+      <text class="pipe-name${exec ? ' is-light' : ''}" x="${x + 52}" y="56" text-anchor="middle">${name}</text>
+      <text class="pipe-sub${exec ? ' is-light' : ''}" x="${x + 52}" y="73" text-anchor="middle">${sub}</text>
+    </g>`).join('')}
+    <text class="visual-label" x="118" y="113" text-anchor="middle">IMEM</text>
+    <text class="visual-label" x="242" y="113" text-anchor="middle">DMEM</text>
+    <text class="visual-label" x="180" y="141" text-anchor="middle">Three-stage pipeline · direct-mapped cache</text>
+  </svg>`;
+}
+
+function workVisual(view, project) {
+  if (project.slug === 'canny') return `<figure class="work-visual work-visual--perf">
+      ${speedupChart()}
+      <figcaption>Four-core Arm CPU · APerf-guided</figcaption>
+    </figure>`;
+  if (project.slug === 'alexnet') return `<figure class="work-visual">
+      ${tensorVisual()}
+      <figcaption>Input tile × kernel · FC1 weight tile 128 → 512</figcaption>
+    </figure>`;
+  if (project.slug === 'risc-v') return `<figure class="work-visual">
+      ${pipelineVisual()}
+      <figcaption>Verilog core · placed and routed in SkyWater 130 nm</figcaption>
+    </figure>`;
+  return '';
+}
+
+function profilePlate(view) {
+  return `<figure class="media-figure profile-plate">
+    <div class="profile-panel">
+      <div class="profile-copy">
+        <p class="eyebrow">Relative execution time · CS 152 Lab 5</p>
+        <div class="profile-metric"><strong>6.25×</strong><span>faster than the supplied baseline</span></div>
+        ${speedupChart()}
+        <p class="profile-note">APerf and per-stage timers guided a separable Gaussian blur, tangent-threshold direction checks, and OpenMP parallelism across rows.</p>
+      </div>
+      <div class="profile-art">
+        ${view.img('projects/tahoe-edges.webp', 'Canny edge output of a Lake Tahoe photograph', { eager: true })}
+        <span class="profile-art-label">Canny edge output · Lake Tahoe test image</span>
+      </div>
+    </div>
+    <figcaption>Relative execution time of the course benchmark on a four-core Arm Graviton3 CPU. The image panel shows the detector’s edge output on a test photograph.</figcaption>
+  </figure>`;
+}
+
 function diagram(item, name, compact = false) {
   return `<figure class="media-figure diagram">
     <div class="diagram-panel">
@@ -155,6 +240,7 @@ function processor(view) {
 function media(view, item, label) {
   switch (item.type) {
     case 'comparison': return compare(view, item, label, true);
+    case 'profile': return profilePlate(view);
     case 'benchmark': return benchmark();
     case 'layout': return processor(view);
     case 'flow': return diagram(item, 'request-flow');
@@ -171,6 +257,17 @@ function home(view) {
   const creative = projects.filter(project => project.group === 'creative' && project.slug !== 'reconstructing-color');
 
   const projectRow = project => {
+    if (project.group === 'systems') return `<a class="experience-row project-row work-card" href="${view.href(work(project))}">
+        <div class="work-copy">
+          <p class="eyebrow">${escape(project.category)}</p>
+          <h3>${escape(project.title)}${arrow()}</h3>
+          ${project.subtitle ? `<p class="work-subtitle">${escape(project.subtitle)}</p>` : ''}
+          ${project.rowMetric ? `<p class="work-metric"><strong>${escape(project.rowMetric.value)}</strong>${project.rowMetric.unit ? `<small>${escape(project.rowMetric.unit)}</small>` : ''}<span${project.rowMetric.unit ? ' class="work-metric-label"' : ''}>${escape(project.rowMetric.label)}</span></p>` : ''}
+          <p class="work-desc">${escape(project.description)}</p>
+          <span class="work-link">Read case study${arrow()}</span>
+        </div>
+        ${workVisual(view, project)}
+      </a>`;
     const preview = ['image', 'video'].includes(project.media?.type) ? project.media : null;
     const portrait = preview?.type === 'video' && preview.portrait;
     const previewMarkup = !preview ? '' :
@@ -218,8 +315,8 @@ function home(view) {
     <section class="editorial-section experience" id="experience">
       <h2>Experience</h2>
       <div class="experience-list">${experience.map(item => `<article class="experience-row">
-        <div><h3>${escape(item.company)}</h3><p>${escape(item.role)}</p><span class="role-date">${escape(item.period)}</span></div>
-        <p>${escape(item.contribution)}</p>
+        <div><h3>${item.url ? `<a class="org-link" href="${escape(item.url)}" target="_blank" rel="noopener">${escape(item.company)}</a>` : escape(item.company)}</h3><p>${escape(item.role)}</p><span class="role-date">${escape(item.period)}</span></div>
+        <p>${rich(item.contribution)}</p>
       </article>`).join('')}</div>
     </section>
 
@@ -244,6 +341,7 @@ function projectPage(view, project) {
       <div>
         <p class="eyebrow">${escape(project.category)}${project.status ? ` <span class="case-status">· ${escape(project.status)}</span>` : ''}</p>
         <h1>${escape(project.title)}</h1>
+        ${project.subtitle ? `<p class="case-subtitle">${escape(project.subtitle)}</p>` : ''}
         <p class="case-description">${escape(project.description)}</p>
       </div>
       <div class="case-meta">
@@ -256,6 +354,7 @@ function projectPage(view, project) {
       <div class="case-hero case-${project.slug}"${project.media.type === 'layout' ? ' id="physical-layout"' : ''}>${media(view, project.media, 'Image comparison')}</div>
       ${project.diagram ? diagram(project.diagram, 'instruction-trace') : ''}
     </div>
+    ${project.media.type === 'profile' ? `<div class="case-compare">${compare(view, project.media.compare, 'Canny edge comparison', true)}</div>` : ''}
     <div class="case-article">
       ${project.sections.map(section => `<section class="case-section"><h2>${escape(section.title)}</h2><p>${escape(section.text)}</p></section>`).join('')}
     </div>
@@ -293,7 +392,7 @@ async function socialImage(key) {
   }
 }
 
-async function page({ route, key, title, description, render, stack = false }) {
+async function page({ route, key, title, description, render, stack = false, film = false }) {
   const view = makeView(route);
   const image = publicURL(await socialImage(key));
   const canonical = publicURL(route);
@@ -307,9 +406,10 @@ async function page({ route, key, title, description, render, stack = false }) {
     sameAs: [profile.github, profile.linkedin],
   };
   return `<!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
+  <script>document.documentElement.classList.replace('no-js','js');</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escape(title)}</title>
   <meta name="description" content="${escape(description)}">
@@ -331,8 +431,9 @@ async function page({ route, key, title, description, render, stack = false }) {
   <meta name="theme-color" content="#f3f1e9">
   <link rel="icon" href="${view.asset('favicon.png')}" type="image/png">
   <link rel="stylesheet" href="${view.href('site.css')}">
-  ${stack ? `<link rel="stylesheet" href="${view.href('stack-tour.css')}">
-  <script defer src="${view.href('stack-tour.js')}"></script>` : ''}
+  ${stack ? `<link rel="stylesheet" href="${view.href('stack-tour.css')}">` : ''}
+  ${film ? `<link rel="stylesheet" href="${view.href('stack-film.css')}">
+  <script defer src="${view.href('stack-film.js')}"></script>` : ''}
   <script defer src="${view.href('site.js')}"></script>
   ${schema ? `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
@@ -346,8 +447,9 @@ async function page({ route, key, title, description, render, stack = false }) {
 }
 
 const pages = [
-  { route:'', key:'home', title:homeTitle, description:homeDescription, render:home, stack:true },
-  { route:'stack/', key:'home', title:stackTitle + ' | Lucas Zheng', description:'Follow one calculation from a neural network through a compiler, virtual memory, RISC-V execution, and digital gates to a physical chip layout.', render:stackWalkthrough, stack:true },
+  { route:'', key:'home', title:homeTitle, description:homeDescription, render:home, film:true },
+  { route:'stack-film/', key:'home', title:'Computing stack film | Lucas Zheng', description:'One continuous animated shot through one calculation: from a neuron to a routed ASIC layout.', render:filmPage, film:true },
+  { route:'stack/', key:'home', title:stackTitle + ' | Lucas Zheng', description:'Follow one calculation from a neural network through a compiler, virtual memory, RISC-V execution, and digital gates to a physical chip layout.', render:stackWalkthrough, stack:true, film:true },
   ...projects.map(project => ({
     route: work(project),
     key: project.slug,
@@ -372,6 +474,8 @@ await Promise.all([
   cp(new URL('site.js', source), new URL('site.js', out)),
   cp(new URL('stack-tour.css', source), new URL('stack-tour.css', out)),
   cp(new URL('stack-tour.js', source), new URL('stack-tour.js', out)),
+  cp(new URL('stack-film.css', source), new URL('stack-film.css', out)),
+  cp(new URL('stack-film.js', source), new URL('stack-film.js', out)),
   writeFile(new URL('.nojekyll', out), ''),
   writeFile(new URL('robots.txt', out), 'User-agent: *\nAllow: /\nSitemap: ' + publicURL('sitemap.xml') + '\n'),
   writeFile(new URL('sitemap.xml', out), `<?xml version="1.0" encoding="UTF-8"?>

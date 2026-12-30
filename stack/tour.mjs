@@ -1,38 +1,9 @@
-import { escape, renderArt } from './art.mjs';
+import { escape } from './art.mjs';
+import { filmTour } from './film.mjs';
 import { assembly, binary, chapters, computation, hex, ir, shots, source, title, translation } from './data.mjs';
 
-const icon = art => `<svg aria-hidden="true" viewBox="0 0 20 20">${art}</svg>`;
-
 export function stackTour(view, { standalone = false } = {}) {
-  const fallback = standalone ? '#calculation' : 'stack/index.html#calculation';
-  return `<figure class="stack-tour" data-stack-tour>
-    <div class="stack-viewport">
-      ${renderArt(view.asset('projects/riscv-routed.webp'))}
-    </div>
-    <div class="stack-controls" data-stack-controls hidden>
-      <input class="stack-range" aria-label="Timeline position" type="range" min="0" max="${shots.at(-1).end}" step="0.05" value="0">
-      <div class="stack-control-row">
-        <div class="stack-chapters" role="group" aria-label="Follow the computation">
-          ${chapters.map(({id, name, label, inspect, href, link}, index) => `${index ? '<span class="stack-sep" aria-hidden="true">›</span>' : ''}<button type="button"
-            data-chapter-button="${id}" data-inspect="${inspect}" data-href="${standalone && href.startsWith('stack/index.html#') ? view.href(href.slice('stack/index.html'.length)) : view.href(href)}"
-            data-link="${escape(link)}" aria-label="${escape(name + ' · ' + label)}">${name}</button>`).join('')}
-        </div>
-        <div class="stack-transport" role="group" aria-label="Playback">
-          <button type="button" data-stack-play aria-label="Play animation" title="Play animation">
-            ${icon('<path class="stack-play-icon" d="m7 4 9 6-9 6Z"/><path class="stack-pause-icon" d="M7 5v10m6-10v10"/>')}
-          </button>
-          <button type="button" data-stack-replay aria-label="Replay from the beginning" title="Replay from the beginning">
-            ${icon('<path d="M4 8a6.2 6.2 0 1 1-.03 4.7M4 8V3.7M4 8h4.3"/>')}
-          </button>
-        </div>
-      </div>
-    </div>
-    <figcaption class="stack-caption">
-      <p data-stack-caption>${escape(shots[0].caption)}</p>
-      <a data-stack-link class="text-link" href="${view.href(chapters[0].href)}" hidden><span>${escape(chapters[0].link)}</span><span class="arrow" aria-hidden="true">↗</span></a>
-      ${view.ref(fallback, 'Read the walkthrough', 'text-link stack-fallback', '↗')}
-    </figcaption>
-  </figure>`;
+  return filmTour(view, { standalone });
 }
 
 const code = lines => `<pre><code>${escape(lines.join('\n'))}</code></pre>`;

@@ -15,27 +15,30 @@ export const profile = {
 export const experience = [
   {
     company: 'Nexthop AI',
+    url: 'https://nexthop.ai/',
     role: 'Software Engineering Intern',
     period: 'May–Aug 2026',
-    contribution: 'Built a C/C++ CLI that decodes packet-drop registers across three switch ASICs. Designed hardware telemetry for Linux-based SONiC/SAI and unified ACL, CoPP, and TCAM inspection across two ASIC architectures.',
+    contribution: 'Built a **C/C++ CLI that decodes packet-drop registers across three switch ASICs**. Designed hardware telemetry for **Linux-based SONiC/SAI** and unified **ACL, CoPP, and TCAM inspection** across two ASIC architectures.',
   },
   {
     company: 'Scale AI',
+    url: 'https://scale.com/',
     role: 'Generative AI Intern',
     period: 'Jun–Dec 2025',
-    contribution: 'Wrote Olympiad-level C++ problems and evaluated model-generated solutions for algorithmic correctness and quality of reasoning.',
+    contribution: 'Wrote **Olympiad-level C++ problems** and evaluated **model-generated solutions** for algorithmic correctness and quality of reasoning.',
   },
   {
     company: 'Carnegie Mellon University',
+    url: 'https://www.cmu.edu/',
     role: 'Research Intern',
     period: 'Aug 2024–Aug 2025',
-    contribution: 'Authored WebBench, a research paper on reproducible web performance benchmarking. Analyzed 30,000+ websites and identified 20+ behavioral clusters to select representative workloads.',
+    contribution: 'Authored [WebBench](https://drive.google.com/file/d/1bL-7sNE1VCcz9sispJbKl4XS7SOyPAKv/view?usp=sharing), a research paper on **reproducible web performance benchmarking**. Analyzed **30,000+ websites** and identified **20+ behavioral clusters** to select representative workloads.',
   },
   {
     company: 'Orion Nav Systems',
     role: 'Founding Engineer, VP of Software',
     period: 'Jan–Apr 2025',
-    contribution: 'Led software development for resource-constrained IoT nodes on Thread and LoRaWAN, with cellular backhaul. Shipped web and mobile tools for city planners and field users.',
+    contribution: 'Led software development for **resource-constrained IoT nodes on Thread and LoRaWAN**, with cellular backhaul. Shipped **web and mobile tools** for city planners and field users.',
   },
 ];
 
@@ -96,14 +99,16 @@ export const servingFlow = [
 export const projects = [
   {
     slug: 'canny',
-    title: 'Canny on Graviton3',
+    title: 'Optimizing Canny Edge Detection',
+    subtitle: 'AWS Graviton3 · four-core Arm CPU',
     category: 'CPU performance',
     group: 'systems',
-    description: 'I made a Canny edge detector 6.25× faster on a four-core Arm CPU.',
+    description: 'Profiling and tuning the edge-detection pipeline on a four-core Arm CPU.',
     context: 'UC Berkeley · CS 152',
     stack: 'C/C++ · OpenMP · APerf',
     metric: ['6.25×', 'Speedup over the course baseline'],
-    media: { type: 'comparison', ...edgeComparison },
+    rowMetric: { value: '6.25×', label: 'speedup' },
+    media: { type: 'profile', compare: edgeComparison },
     sections: [
       { title: 'Profile before changing the code', text: 'I used APerf and per-stage timers to see where the supplied pipeline spent its time. Looking at the full pipeline mattered because a faster blur shifted the bottleneck toward gradient processing and thresholding.' },
       { title: 'Change the arithmetic and the memory access', text: 'I split the 2D Gaussian filter into two 1D passes, reused row-sized scratch storage, and separated border cases from the interior. In the gradient stage, comparisons against tangent thresholds replaced atan2 when choosing among four directions.' },
@@ -114,12 +119,14 @@ export const projects = [
   {
     slug: 'alexnet',
     title: 'AlexNet on Trainium2',
+    subtitle: 'AWS Trainium2 · NKI kernels',
     category: 'Accelerator performance',
     group: 'systems',
-    description: 'I used kernel profiles to tune AlexNet’s convolution, tensor packing, and fully connected layers.',
+    description: 'Profiling and optimizing neural network kernels.',
     context: 'UC Berkeley · CS 152',
     stack: 'Python · Neuron Kernel Interface · Neuron Explorer',
     metric: ['539 → 206 µs', 'FC1 kernel latency'],
+    rowMetric: { value: '539 → 206', unit: 'µs', label: 'FC1 kernel latency' },
     media: { type: 'benchmark' },
     sections: [
       { title: 'Tell compute and movement apart', text: 'Neuron Explorer showed which parts of a kernel spent time on tensor compute, vector operations, transfers, or dispatch. Increasing spatial tiling lowered full-model latency from 2.818 ms to 2.531 ms in an early correct run, while increasing HBM traffic in the convolution I profiled.' },
@@ -131,12 +138,14 @@ export const projects = [
   {
     slug: 'risc-v',
     title: 'A pipelined RISC-V core',
+    subtitle: 'SkyWater 130 nm · three-stage Verilog core',
     category: 'Computer architecture',
     group: 'systems',
-    description: 'My team built a three-stage Verilog core with a direct-mapped cache and took it through synthesis and place-and-route.',
+    description: 'From Verilog to a physical ASIC implementation.',
     context: 'UC Berkeley · EECS 151 · Team project',
     stack: 'Verilog · SkyWater 130 nm · Cadence Innovus',
     metric: ['19.375 ns', 'Post-route critical path'],
+    rowMetric: { value: '19.375', unit: 'ns', label: 'post-route critical path' },
     media: { type: 'layout' },
     diagram: { title: 'Follow an instruction', steps: pipeline, caption: 'Synchronous instruction and data memory sit at stage boundaries. A memory stall holds the architectural state so the operation can be replayed.' },
     sections: [
