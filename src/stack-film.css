@@ -36,6 +36,9 @@
 .film-pulse, .film-glint { fill: #a76e43; }
 .film-glint { fill: #c08a4a; }
 .film-node { fill: #f3eddf; stroke: #456250; stroke-width: 1.35; }
+.film-net-wire { fill: none; stroke: #92a293; stroke-width: .95; opacity: .85; }
+.film-net-node { fill: #f3f1e9; stroke: #254d3c; stroke-width: 2; }
+.film-net-value { fill: #254d3c; }
 .film-pin { fill: #56745f; }
 .film-halo { fill: #eadfc744; stroke: #a3774b; stroke-width: 1.1; stroke-dasharray: 1.5 5; }
 .film-coin { fill: #ecdfc4; stroke: #9d6439; stroke-width: 1.45; }

@@ -17,10 +17,16 @@ const PX = 1280;
 const GX = 1920;
 const SX = 2520;
 
-const AX = 70, AY = 150, BX = 70, BY = 280;
+/* First slide: four input nodes → two hidden layers of five → two outputs.
+   The zoom target is the middle node of the second hidden layer. */
+const NET_LAYERS = [
+  { x: 72, ys: [116, 182, 248, 314], r: 10.5 },
+  { x: 206, ys: [74, 144, 215, 286, 357], r: 10.5 },
+  { x: 320, ys: [74, 144, 215, 286, 357], r: 10.5 },
+  { x: 548, ys: [182, 248], r: 11 },
+];
+const AX = 206, AY = 144, BX = 206, BY = 286;
 const NX = 320, NY = 215;
-const HT = { x: 320, y: 82 }, HB = { x: 320, y: 348 };
-const OT = { x: 556, y: 150 }, OB = { x: 556, y: 280 };
 
 /* ---------- Source / IR / assembly typography ---------- */
 
@@ -85,13 +91,18 @@ const AST = {
 };
 const NODE_R = 15.5;
 const AST_EDGES = [
-  ['edgeEqZ', 'eq', 'z', 12.5, 13.3],
-  ['edgeEqPlus', 'eq', 'plus', 12.7, 13.5],
-  ['edgePlusMul', 'plus', 'mul', 13.0, 13.8],
-  ['edgePlusB', 'plus', 'b', 13.15, 13.9],
-  ['edgeMulTwo', 'mul', 'two', 13.35, 14.1],
-  ['edgeMulA', 'mul', 'a', 13.5, 14.2],
+  ['edgeEqZ', 'eq', 'z', 12.45, 12.85],
+  ['edgeEqPlus', 'eq', 'plus', 12.55, 12.95],
+  ['edgePlusMul', 'plus', 'mul', 12.75, 13.15],
+  ['edgePlusB', 'plus', 'b', 12.85, 13.25],
+  ['edgeMulTwo', 'mul', 'two', 13.05, 13.45],
+  ['edgeMulA', 'mul', 'a', 13.15, 13.55],
 ];
+
+const WIRE_A = [215, 150, 248, 170, 280, 190, 311, 209];
+const WIRE_B = [215, 280, 248, 260, 280, 240, 311, 221];
+const MATH_UNDERLINE_A = [238, 237, 262, 237, 290, 237, 313, 237];
+const MATH_UNDERLINE_B = [327, 237, 350, 237, 378, 237, 402, 237];
 
 const MATH_POS = {
   weightA: { x: 246, y: EXPR_Y },
@@ -105,10 +116,15 @@ const MATH_POS = {
 
 /* ---------- Timeline ---------- */
 
+const T_ZOOM_END = 3.3;
+const T_SRC_MOVE = 6.95;
+const T_SRC_SETTLE = 7.6;
+const T_AST_MOVE = 11.9;
+const T_AST_SETTLE = 12.55;
 const T_IR = 18.0;
-const T_IR_SETTLE = 19.5;
+const T_IR_SETTLE = 18.6;
 const T_ASM = 22.0;
-const T_ASM_SETTLE = 23.4;
+const T_ASM_SETTLE = 22.6;
 const T_RT_DEPART = 25.6;
 const T_RT_ARRIVE = 28.2;
 const T_WALK = 29.0;
@@ -119,11 +135,11 @@ const T_ALU_ZOOM = 35.8;
 const T_ALU = 37.0;
 const T_RIPPLE = 39.2;
 const T_GATES_DEPART = 42.6;
-const T_GATES_ARRIVE = 44.6;
+const T_GATES_ARRIVE = 44.1;
 const T_TZOOM = 47.0;
-const T_TRANS = 47.6;
+const T_TRANS = 48.0;
 const T_SILICON_DEPART = 50.4;
-const T_SILICON_ARRIVE = 52.2;
+const T_SILICON_ARRIVE = 52.0;
 const DURATION = 54.2;
 
 const curve = (x1, y1, x2, y2) => `M${x1} ${y1}C${x1 + 90} ${y1},${x2 - 90} ${y2},${x2} ${y2}`;
@@ -187,251 +203,279 @@ const GATE_POS = {
   or1: { x: 514, y: 266 },
 };
 const GATE_BRANCHES = [
-  ['gA1', [78, 95, 120, 95, 148, 112, 178, 112], 1, 44.2, 44.55],
-  ['gB1', [78, 155, 120, 155, 148, 136, 178, 136], 0, 44.25, 44.6],
-  ['gA2', [78, 95, 98, 95, 104, 266, 178, 266], 1, 44.3, 44.75],
-  ['gB2', [78, 155, 128, 155, 136, 286, 178, 286], 0, 44.35, 44.8],
-  ['gP1', [244, 124, 292, 124, 320, 105, 356, 105], 1, 44.6, 44.95],
-  ['gP2', [244, 124, 292, 124, 322, 210, 356, 210], 1, 44.65, 45.05],
-  ['gC1', [78, 212, 190, 212, 244, 129, 356, 129], 1, 44.45, 44.95],
-  ['gC2', [78, 212, 190, 212, 264, 230, 356, 230], 1, 44.5, 45.0],
-  ['gG1', [244, 276, 330, 276, 410, 254, 482, 254], 0, 45.0, 45.35],
-  ['gT1', [422, 220, 446, 220, 452, 278, 482, 278], 1, 45.05, 45.4],
-  ['gS1', [422, 117, 470, 117, 520, 117, 566, 117], 0, 45.4, 45.7],
-  ['gU1', [548, 266, 552, 266, 556, 266, 566, 266], 1, 45.4, 45.7],
+  ['gA1', [78, 95, 120, 95, 148, 112, 178, 112], 1, 44.5, 44.85],
+  ['gB1', [78, 155, 120, 155, 148, 136, 178, 136], 0, 44.55, 44.9],
+  ['gA2', [78, 95, 98, 95, 104, 266, 178, 266], 1, 44.6, 45.05],
+  ['gB2', [78, 155, 128, 155, 136, 286, 178, 286], 0, 44.65, 45.1],
+  ['gP1', [244, 124, 292, 124, 320, 105, 356, 105], 1, 44.9, 45.25],
+  ['gP2', [244, 124, 292, 124, 322, 210, 356, 210], 1, 44.95, 45.35],
+  ['gC1', [78, 212, 190, 212, 244, 129, 356, 129], 1, 44.75, 45.25],
+  ['gC2', [78, 212, 190, 212, 264, 230, 356, 230], 1, 44.8, 45.3],
+  ['gG1', [244, 276, 330, 276, 410, 254, 482, 254], 0, 45.3, 45.65],
+  ['gT1', [422, 220, 446, 220, 452, 278, 482, 278], 1, 45.35, 45.7],
+  ['gS1', [422, 117, 470, 117, 520, 117, 566, 117], 0, 45.7, 46.0],
+  ['gU1', [548, 266, 552, 266, 556, 266, 566, 266], 1, 45.7, 46.0],
 ];
 
 /* ---------- Track builder ---------- */
 
 function buildTracks() {
-  const fadeIn = [[0, 1]];
+  /* Every channel is an explicit list of [time, value, ease] keyframes.
+     The ease describes the move into that key; repeating the previous value
+     at the start of a transition creates an exact hold, so nothing drifts
+     between beats. Moves use a single eased window with a known start and end. */
+  const chain = (values, moves, ease = 'inOut') => {
+    const keys = [[0, values[0], 'linear']];
+    for (let i = 1; i < values.length; i++) {
+      const [start, end] = moves[i - 1];
+      keys.push([start, values[i - 1], 'linear'], [end, values[i], ease]);
+    }
+    return keys;
+  };
+
   const tracks = {};
 
-  tracks.network = {
-    o: [[0, 1], [1.35, 1], [2.9, 0]],
-  };
-
+  /* Camera: one dolly. Holds are exact station framings; pans/zooms happen only
+     in the declared windows between them. */
   const camera = {
-    x: [[0, 320, 'linear'], [T_RT_DEPART, 320, 'inOut'], [T_RT_ARRIVE, 960, 'inOut'], [T_WALK, 875, 'linear'], [T_PHYS, 875, 'inOut'], [T_PROC_DEPART, 1176, 'inOut'], [T_PROC_ARRIVE, 1600, 'linear'], [T_ALU_ZOOM, 1600, 'inOut'], [T_ALU, 1598, 'linear'], [T_RIPPLE - .2, 1598, 'inOut'], [T_RIPPLE + .8, 1568, 'linear'], [T_GATES_DEPART, 1568, 'inOut'], [T_GATES_ARRIVE, 2240, 'linear'], [T_TZOOM, 2240, 'inOut'], [T_TZOOM + 1.1, 2130, 'linear'], [T_SILICON_DEPART, 2130, 'inOut'], [T_SILICON_ARRIVE, 2840, 'linear'], [DURATION, 2840]],
-    y: [[0, 215, 'linear'], [7.0, 215, 'inOut'], [9.4, 197, 'inOut'], [T_RT_DEPART, 197, 'inOut'], [T_RT_ARRIVE, 215, 'linear'], [T_PROC_ARRIVE, 204, 'inOut'], [T_ALU, 204, 'linear'], [T_RIPPLE + .8, 206, 'linear'], [T_GATES_ARRIVE, 215, 'linear'], [T_TZOOM, 215, 'inOut'], [T_TZOOM + 1.1, 270, 'linear'], [T_SILICON_DEPART, 270, 'inOut'], [T_SILICON_ARRIVE, 215, 'linear'], [DURATION, 215]],
-    s: [[0, 1, 'linear'], [1.25, 1.03, 'inOut'], [3.7, 2.45, 'inOut'], [7.0, 2.48, 'inOut'], [9.4, 2.15, 'inOut'], [11.8, 2.17, 'inOut'], [14.6, 2.2, 'linear'], [17.6, 2.22, 'linear'], [T_RT_DEPART, 2.22, 'inOut'], [T_RT_ARRIVE, 1.02, 'inOut'], [T_WALK, 1.55, 'linear'], [T_PHYS, 1.55, 'inOut'], [T_PROC_DEPART, 1.6, 'inOut'], [T_PROC_ARRIVE, 1.0, 'linear'], [T_ALU_ZOOM, 1.0, 'inOut'], [T_ALU, 2.3, 'linear'], [T_RIPPLE - .2, 2.3, 'inOut'], [T_RIPPLE + .8, 2.0, 'linear'], [T_GATES_DEPART, 2.0, 'inOut'], [T_GATES_ARRIVE, 1.12, 'linear'], [T_TZOOM, 1.12, 'inOut'], [T_TZOOM + 1.1, 2.1, 'linear'], [T_SILICON_DEPART, 2.1, 'inOut'], [T_SILICON_ARRIVE, 1.0, 'linear'], [DURATION, 1.0]],
-  };
-
-  const wireA0 = [94, 152, 150, 158, 228, 198, 283, 203];
-  const wireB0 = [94, 278, 150, 272, 228, 232, 283, 227];
-  tracks.wireA = {
-    d: [
-      [0, wireA0, 'linear'], [1.35, wireA0, 'inOut'], [3.7, [238, 237, 262, 237, 290, 237, 313, 237], 'inOut'],
-      [7.05, [238, 237, 262, 237, 290, 237, 313, 237], 'inOut'], [9.35, [214, 195, 236, 195, 244, 195, 258, 195]], [11.9, [214, 195, 236, 195, 244, 195, 258, 195]],
+    x: [
+      [0, 320, 'linear'],
+      [T_RT_DEPART, 320, 'linear'], [T_RT_ARRIVE, 960, 'inOut'],
+      [T_PROC_DEPART, 960, 'linear'], [T_PROC_ARRIVE, 1600, 'inOut'],
+      [T_ALU_ZOOM, 1600, 'linear'], [T_ALU, 1598, 'inOut'],
+      [T_RIPPLE - .2, 1598, 'linear'], [T_RIPPLE + .6, 1580, 'inOut'],
+      [T_GATES_DEPART, 1580, 'linear'], [T_GATES_ARRIVE, 2240, 'inOut'],
+      [T_TZOOM, 2240, 'linear'], [T_TRANS, 2130, 'inOut'],
+      [T_SILICON_DEPART, 2130, 'linear'], [T_SILICON_ARRIVE, 2840, 'inOut'],
+      [DURATION, 2840, 'linear'],
     ],
-    o: [[0, 0], [.45, 1], [11.9, 1], [12.9, 0]],
-  };
-  tracks.wireB = {
-    d: [
-      [0, wireB0, 'linear'], [1.35, wireB0, 'inOut'], [3.7, [327, 237, 350, 237, 378, 237, 402, 237], 'inOut'],
-      [7.05, [327, 237, 350, 237, 378, 237, 402, 237], 'inOut'], [9.35, [258, 195, 272, 195, 290, 195, 306, 195]], [11.9, [258, 195, 272, 195, 290, 195, 306, 195]],
+    y: [
+      [0, 215, 'linear'],
+      [1.25, 215, 'linear'], [T_ZOOM_END, 197, 'inOut'],
+      [T_RT_DEPART, 197, 'linear'], [T_RT_ARRIVE, 215, 'inOut'],
+      [T_PROC_DEPART, 215, 'linear'], [T_PROC_ARRIVE, 204, 'inOut'],
+      [T_RIPPLE - .2, 204, 'linear'], [T_RIPPLE + .6, 196, 'inOut'],
+      [T_GATES_DEPART, 196, 'linear'], [T_GATES_ARRIVE, 215, 'inOut'],
+      [T_TZOOM, 215, 'linear'], [T_TRANS, 270, 'inOut'],
+      [T_SILICON_DEPART, 270, 'linear'], [T_SILICON_ARRIVE, 215, 'inOut'],
+      [DURATION, 215, 'linear'],
     ],
-    o: [[0, 0], [.45, 1], [11.9, 1], [12.9, 0]],
+    s: [
+      [0, 1, 'linear'],
+      [1.25, 1, 'linear'], [T_ZOOM_END, 2.2, 'inOut'],
+      [T_RT_DEPART, 2.2, 'linear'], [T_RT_ARRIVE, 1, 'inOut'],
+      [T_ALU_ZOOM, 1, 'linear'], [T_ALU, 2.3, 'inOut'],
+      [T_RIPPLE - .2, 2.3, 'linear'], [T_RIPPLE + .6, 2, 'inOut'],
+      [T_GATES_DEPART, 2, 'linear'], [T_GATES_ARRIVE, 1.12, 'inOut'],
+      [T_TZOOM, 1.12, 'linear'], [T_TRANS, 2.1, 'inOut'],
+      [T_SILICON_DEPART, 2.1, 'linear'], [T_SILICON_ARRIVE, 1, 'inOut'],
+      [DURATION, 1, 'linear'],
+    ],
   };
 
-  tracks.flash = {
-    x: [[0, NX]], y: [[0, NY]],
-    s: [[0, .75], [.8, .75], [1.05, .96, 'outQuad'], [1.6, 1.75, 'outCubic']],
-    o: [[0, 0], [0.8, 0], [1.05, .55, 'outQuad'], [1.6, 0]],
-  };
+  /* ---- S0: neural network → weighted sum → source → AST → IR → RV32I ---- */
 
-  const tokenMove = (from, expr, code, ast, { swapStart = 2.45, swapEnd = 3.4, codeStart = 7.65, codeEnd = 8.7, astStart = 11.85, astEnd = 13.6 } = {}) => ({
-    x: [[0, from.x, 'linear'], [1.25, from.x, 'inOut'], [3.7, expr.x, 'inOut'], [7.05, expr.x, 'inOut'], [9.35, code.x, 'inOut'], [astStart, code.x, 'inOut'], [astEnd, ast.x]],
-    y: [[0, from.y, 'linear'], [1.25, from.y, 'inOut'], [3.7, expr.y, 'inOut'], [7.05, expr.y, 'inOut'], [9.35, code.y, 'inOut'], [astStart, code.y, 'inOut'], [astEnd, ast.y]],
-    s: [[0, 1, 'linear'], [3.7, 1.02], [9.35, .44], [astStart, .44], [astEnd, .52]],
-    swap: [[0, 0, 'linear'], [swapStart, 0], [swapEnd, 1]],
-    code: [[0, 0, 'linear'], [codeStart, 0], [codeEnd, 1]],
-    o: fadeIn,
+  const fadeOutAtEnd = [[0, 1, 'linear'], [T_RT_DEPART, 1, 'linear'], [T_RT_DEPART + .3, 0, 'linear']];
+  const codeVar = [[0, 0, 'linear'], [T_SRC_MOVE, 0, 'linear'], [T_SRC_MOVE + .3, 1, 'linear']];
+  const irVar = [[0, 0, 'linear'], [T_IR, 0, 'linear'], [T_IR + .3, 1, 'linear']];
+  const asmVar = [[0, 0, 'linear'], [T_ASM, 0, 'linear'], [T_ASM + .3, 1, 'linear']];
+  const swapWindow = start => [[0, 0, 'linear'], [start, 0, 'linear'], [start + .25, 1, 'linear']];
+
+  const token = (stages, moves, extra = {}) => ({
+    x: chain(stages.map(stage => stage[0]), moves),
+    y: chain(stages.map(stage => stage[1]), moves),
+    s: chain(stages.map(stage => stage[2]), moves),
+    ...extra,
   });
+  const at = (point, scale) => [point.x, point.y, scale];
+  const SOURCE = point => [point.x, point.y, .44];
+  const TREE = point => [point.x, point.y, .52];
+  const IR_STAGE = point => [point.x, point.y, .48];
+  const ASM_STAGE = point => [point.x, point.y, .48];
+  const TO_SRC = [T_SRC_MOVE, T_SRC_SETTLE];
+  const TO_AST = [T_AST_MOVE, T_AST_SETTLE];
+  const TO_IR = [T_IR, T_IR_SETTLE];
+  const TO_ASM = [T_ASM, T_ASM_SETTLE];
 
-  tracks.inputA = tokenMove({ x: AX, y: AY }, MATH_POS.inputA, codeTokens.a, AST.a, { astStart: 12.3, astEnd: 13.75 });
-  tracks.inputB = tokenMove({ x: BX, y: BY }, MATH_POS.inputB, codeTokens.b, AST.b, { astStart: 12.05, astEnd: 13.25 });
+  tracks.network = { o: [[0, 1, 'linear'], [1.35, 1, 'linear'], [2.6, 0, 'linear']] };
 
-  tracks.weightA = {
-    x: [[0, 195, 'linear'], [1.25, 195, 'inOut'], [3.7, MATH_POS.weightA.x, 'inOut'], [7.05, MATH_POS.weightA.x, 'inOut'], [9.35, codeTokens.two.x, 'inOut'], [12.25, codeTokens.two.x, 'inOut'], [13.65, AST.two.x]],
-    y: [[0, 168, 'linear'], [1.25, 168, 'inOut'], [3.7, MATH_POS.weightA.y, 'inOut'], [7.05, MATH_POS.weightA.y, 'inOut'], [9.35, codeTokens.two.y, 'inOut'], [12.25, codeTokens.two.y, 'inOut'], [13.65, AST.two.y]],
-    s: [[0, 1, 'linear'], [3.7, 1], [9.35, .44], [12.25, .44], [13.65, .52]],
-    swap: [[0, 0, 'linear'], [2.65, 0], [3.45, 1]],
-    code: [[0, 0, 'linear'], [7.6, 0], [8.6, 1]],
-    o: fadeIn,
-  };
-  tracks.weightB = {
-    x: [[0, 195, 'linear'], [1.25, 195, 'inOut'], [3.7, MATH_POS.weightB.x, 'inOut'], [7.05, MATH_POS.weightB.x, 'inOut'], [8.7, 372]],
-    y: [[0, 252, 'linear'], [1.25, 252, 'inOut'], [3.7, MATH_POS.weightB.y, 'inOut'], [7.05, MATH_POS.weightB.y, 'inOut'], [8.7, 207]],
-    s: [[0, 1, 'linear'], [3.7, 1], [7.05, 1], [8.7, .25]],
-    swap: [[0, 0, 'linear'], [2.65, 0], [3.45, 1]],
-    code: [[0, 0, 'linear'], [7.6, 0], [8.6, 1]],
-    o: fadeIn,
-  };
+  const wireOffset = [[0, 0, 'linear'], [.15, 0, 'linear'], [.4, 1, 'linear'], [1.55, 1, 'linear'], [2.2, 0, 'linear']];
+  tracks.wireA = { d: [[0, WIRE_A, 'linear']], o: wireOffset };
+  tracks.wireB = { d: [[0, WIRE_B, 'linear']], o: wireOffset };
 
-  tracks.dotA = {
-    x: [[0, 266, 'linear'], [7.05, 266, 'inOut'], [9.3, codeTokens.mul.x, 'inOut'], [12.15, codeTokens.mul.x, 'inOut'], [13.35, AST.mul.x]],
-    y: [[0, EXPR_Y, 'linear'], [7.05, EXPR_Y, 'inOut'], [9.3, codeTokens.mul.y, 'inOut'], [12.15, codeTokens.mul.y, 'inOut'], [13.35, AST.mul.y]],
-    s: [[0, 1, 'linear'], [9.3, .44], [12.15, .44], [13.35, .52]],
-    code: [[0, 0, 'linear'], [7.65, 0], [8.55, 1]],
-    o: [[0, 0], [2.55, 0, 'outQuad'], [3.15, 1]],
-  };
-  tracks.dotB = {
-    x: [[0, 376, 'linear'], [7.05, 376, 'inOut'], [8.3, 360]],
-    y: [[0, EXPR_Y, 'linear'], [7.05, EXPR_Y, 'inOut'], [8.3, 210]],
-    s: [[0, 1, 'linear'], [7.05, 1], [8.3, .2]],
-    code: [[0, 0, 'linear'], [7.5, 0], [8.3, 1]],
-    o: [[0, 0], [2.6, 0, 'outQuad'], [3.2, 1]],
-  };
+  const mathUnderline = [[0, 0, 'linear'], [2.95, 0, 'linear'], [3.2, 1, 'linear'], [T_SRC_MOVE, 1, 'linear'], [T_SRC_MOVE + .25, 0, 'linear']];
+  tracks.mathUnderlineA = { o: mathUnderline };
+  tracks.mathUnderlineB = { o: mathUnderline };
+  tracks.codeUnderline = { o: [[0, 0, 'linear'], [8.85, 0, 'linear'], [9.15, .85, 'linear'], [T_AST_MOVE, .85, 'linear'], [T_AST_MOVE + .3, 0, 'linear']] };
+  tracks.valA = { o: [[0, 0, 'linear'], [1.1, 0, 'linear'], [1.45, 1, 'linear']] };
+  tracks.valB = { o: [[0, 0, 'linear'], [1.1, 0, 'linear'], [1.45, 1, 'linear']] };
 
-  tracks.codeZ = {
-    x: [[0, 205, 'linear'], [7.2, 205, 'inOut'], [8.5, codeTokens.z.x, 'inOut'], [11.85, codeTokens.z.x, 'inOut'], [12.9, AST.z.x]],
-    y: [[0, 190, 'linear'], [7.2, 190, 'inOut'], [8.5, codeTokens.z.y, 'inOut'], [11.85, codeTokens.z.y, 'inOut'], [12.9, AST.z.y]],
-    s: [[0, .44, 'linear'], [11.85, .44], [12.9, .52]],
-    code: [[0, 0, 'linear'], [7.2, 0], [8.4, 1]],
-  };
-  tracks.codeEq = {
-    x: [[0, 214, 'linear'], [7.4, 214, 'inOut'], [8.6, codeTokens.eq.x, 'inOut'], [11.75, codeTokens.eq.x, 'inOut'], [12.6, AST.eq.x]],
-    y: [[0, 196, 'linear'], [7.4, 196, 'inOut'], [8.6, codeTokens.eq.y, 'inOut'], [11.75, codeTokens.eq.y, 'inOut'], [12.6, AST.eq.y]],
-    s: [[0, .44, 'linear'], [11.75, .44], [12.6, .52]],
-    code: [[0, 0, 'linear'], [7.4, 0], [8.6, 1]],
-  };
-
-  tracks.neuron = {
-    x: [[0, NX, 'linear'], [7.05, NX, 'inOut'], [9.35, codeTokens.plus.x, 'inOut'], [11.95, codeTokens.plus.x, 'inOut'], [13.1, AST.plus.x]],
-    y: [[0, NY, 'linear'], [7.05, EXPR_Y, 'inOut'], [9.35, codeTokens.plus.y, 'inOut'], [11.95, codeTokens.plus.y, 'inOut'], [13.1, AST.plus.y]],
-    s: [[0, 1, 'linear'], [1.05, 1], [1.25, 1.07, 'outQuad'], [1.55, 1.02, 'inOut'], [3.05, 1.02], [3.75, .82], [7.05, .82], [9.35, .362], [11.95, .362], [13.1, .46]],
-    swap: [[0, 0, 'linear'], [3.0, 0], [3.7, 1]],
-    code: [[0, 0, 'linear'], [7.7, 0], [8.7, 1]],
-    o: fadeIn,
-  };
+  tracks.inputA = token(
+    [[AX, AY, 1], at(MATH_POS.inputA, 1), SOURCE(codeTokens.a), TREE(AST.a), IR_STAGE(IR.a), ASM_STAGE(ASM.a0src)],
+    [[1.35, 2.15], TO_SRC, TO_AST, TO_IR, TO_ASM],
+    { swap: swapWindow(2.15), code: codeVar, ir: irVar, asm: asmVar, o: fadeOutAtEnd }
+  );
+  tracks.inputB = token(
+    [[BX, BY, 1], at(MATH_POS.inputB, 1), SOURCE(codeTokens.b), TREE(AST.b), IR_STAGE(IR.b), ASM_STAGE(ASM.a1)],
+    [[1.35, 2.15], TO_SRC, TO_AST, TO_IR, TO_ASM],
+    { swap: swapWindow(2.15), code: codeVar, ir: irVar, asm: asmVar, o: fadeOutAtEnd }
+  );
+  tracks.weightA = token(
+    [[246, 160, 1], at(MATH_POS.weightA, 1), SOURCE(codeTokens.two), TREE(AST.two), IR_STAGE(IR.one), ASM_STAGE(ASM.one)],
+    [[2.15, 2.75], TO_SRC, TO_AST, TO_IR, TO_ASM],
+    {
+      swap: swapWindow(2.75), code: codeVar, ir: irVar, asm: asmVar,
+      o: [[0, 0, 'linear'], [1.6, 0, 'linear'], [1.85, 1, 'linear'], [T_RT_DEPART, 1, 'linear'], [T_RT_DEPART + .3, 0, 'linear']],
+    }
+  );
+  tracks.weightB = token(
+    [at(MATH_POS.weightB, 1)], [],
+    {
+      swap: swapWindow(2.75),
+      o: [[0, 0, 'linear'], [1.6, 0, 'linear'], [1.85, 1, 'linear'], [T_SRC_MOVE, 1, 'linear'], [T_SRC_MOVE + .25, 0, 'linear']],
+    }
+  );
+  tracks.dotA = token(
+    [at(MATH_POS.dotA, 1), SOURCE(codeTokens.mul), TREE(AST.mul), IR_STAGE(IR.shl), ASM_STAGE(ASM.slli)],
+    [TO_SRC, TO_AST, TO_IR, TO_ASM],
+    {
+      code: codeVar, ir: irVar, asm: asmVar,
+      o: [[0, 0, 'linear'], [2.85, 0, 'linear'], [3.1, 1, 'linear'], [T_RT_DEPART, 1, 'linear'], [T_RT_DEPART + .3, 0, 'linear']],
+    }
+  );
+  tracks.dotB = token(
+    [at(MATH_POS.dotB, 1)], [],
+    { o: [[0, 0, 'linear'], [2.85, 0, 'linear'], [3.1, 1, 'linear'], [T_SRC_MOVE, 1, 'linear'], [T_SRC_MOVE + .25, 0, 'linear']] }
+  );
+  tracks.codeZ = token(
+    [SOURCE(codeTokens.z), TREE(AST.z), IR_STAGE(IR.z), ASM_STAGE(ASM.a0dst)],
+    [TO_AST, TO_IR, TO_ASM],
+    { code: codeVar, ir: irVar, asm: asmVar, o: fadeOutAtEnd }
+  );
+  tracks.codeEq = token(
+    [SOURCE(codeTokens.eq), TREE(AST.eq), IR_STAGE(IR.eq), ASM_STAGE(IR.eq)],
+    [TO_AST, TO_IR, TO_ASM],
+    { code: codeVar, ir: irVar, o: [[0, 1, 'linear'], [T_ASM, 1, 'linear'], [T_ASM + .3, 0, 'linear']] }
+  );
+  tracks.neuron = token(
+    [at(MATH_POS.neuron, 1), SOURCE(codeTokens.plus), TREE(AST.plus), IR_STAGE(IR.add), ASM_STAGE(ASM.add)],
+    [TO_SRC, TO_AST, TO_IR, TO_ASM],
+    {
+      swap: swapWindow(2.75), code: codeVar, ir: irVar, asm: asmVar,
+      o: [[0, 0, 'linear'], [.9, 0, 'linear'], [1.5, 1, 'linear'], [T_RT_DEPART, 1, 'linear'], [T_RT_DEPART + .3, 0, 'linear']],
+    }
+  );
+  tracks.tVal = token(
+    [IR_STAGE(IR.t), ASM_STAGE(ASM.t0)],
+    [TO_ASM],
+    { ir: irVar, asm: asmVar, o: fadeOutAtEnd }
+  );
 
   const lineFades = [
-    ['lineHeader', 7.7, 8.4],
-    ['lineInit', 8.1, 8.8],
-    ['lineIf', 9.5, 10.1],
-    ['lineReturn0', 9.8, 10.4],
-    ['lineReturnZ', 10.1, 10.7],
+    ['lineHeader', 7.4, 7.75],
+    ['lineInit', 7.5, 7.85],
+    ['lineIf', 7.6, 7.95],
+    ['lineReturn0', 7.7, 8.05],
+    ['lineReturnZ', 7.8, 8.15],
   ];
   for (const [id, from, to] of lineFades) {
     tracks[id] = {
-      o: [[0, 0, 'linear'], [from, 0], [to, .9], [11.5, .9], [12.3, .12], [13.7, 0]],
+      o: [[0, 0, 'linear'], [from, 0, 'linear'], [to, .9, 'linear'], [T_AST_MOVE, .9, 'linear'], [T_AST_MOVE + .3, 0, 'linear']],
     };
   }
 
   for (const [id, parent, child, from, to] of AST_EDGES) {
     tracks[id] = {
-      dash: [[0, 1, 'linear'], [from, 1, 'inOut'], [to, 0]],
-      o: [[0, 0, 'linear'], [from, 0, 'linear'], [from + .05, 1], [18.1, 1], [18.7, 0]],
+      dash: [[0, 1, 'linear'], [from, 1, 'inOut'], [to, 0, 'linear']],
+      o: [[0, 0, 'linear'], [from, 0, 'linear'], [from + .05, 1, 'linear'], [T_IR - .05, 1, 'linear'], [T_IR + .25, 0, 'linear']],
     };
   }
   const nodeAppear = [
-    ['nodeEq', AST.eq, 12.2, 12.65],
-    ['nodeZ', AST.z, 12.5, 12.95],
-    ['nodePlus', AST.plus, 12.75, 13.2],
-    ['nodeMul', AST.mul, 13.0, 13.45],
-    ['nodeB', AST.b, 12.9, 13.35],
-    ['nodeTwo', AST.two, 13.3, 13.75],
-    ['nodeA', AST.a, 13.45, 13.9],
+    ['nodeEq', 12.1, 12.35],
+    ['nodeZ', 12.2, 12.45],
+    ['nodePlus', 12.25, 12.5],
+    ['nodeMul', 12.35, 12.6],
+    ['nodeB', 12.4, 12.65],
+    ['nodeTwo', 12.45, 12.7],
+    ['nodeA', 12.5, 12.75],
   ];
-  for (const [id, pos, from, to] of nodeAppear) {
+  for (const [id, from, to] of nodeAppear) {
     tracks[id] = {
-      x: [[0, pos.x]], y: [[0, pos.y]],
-      s: [[0, .4, 'linear'], [from, .4, 'outCubic'], [to, 1]],
-      o: [[0, 0, 'linear'], [from, 0], [to - .04, 1], [18.1, 1], [18.75, 0]],
+      o: [[0, 0, 'linear'], [from, 0, 'linear'], [to, 1, 'linear'], [T_IR - .05, 1, 'linear'], [T_IR + .25, 0, 'linear']],
     };
   }
 
-  /* ---- AST → IR → assembly (same token actors) ---- */
-  const extendToken = (id, irPos, asmPos, { fadeStart = T_RT_DEPART + .4, fadeEnd = T_RT_DEPART + 1.4 } = {}) => {
-    const t = tracks[id];
-    const lastX = t.x.at(-1)[1], lastY = t.y.at(-1)[1];
-    t.x.push([T_IR, lastX, 'inOut'], [T_IR_SETTLE, irPos.x, 'inOut'], [T_ASM, irPos.x, 'inOut'], [T_ASM_SETTLE, asmPos.x, 'inOut'], [fadeStart, asmPos.x]);
-    t.y.push([T_IR, lastY, 'inOut'], [T_IR_SETTLE, irPos.y, 'inOut'], [T_ASM, irPos.y, 'inOut'], [T_ASM_SETTLE, asmPos.y, 'inOut'], [fadeStart, asmPos.y]);
-    t.s.push([T_IR_SETTLE, .48, 'inOut'], [T_ASM_SETTLE, .48]);
-    t.ir = [[0, 0, 'linear'], [T_IR + .5, 0], [T_IR + 1.0, 1]];
-    t.asm = [[0, 0, 'linear'], [T_ASM + .15, 0], [T_ASM + 1.0, 1]];
-    const o = t.o || [[0, 1]];
-    o.push([fadeStart, 1], [fadeEnd, 0]);
-    t.o = o;
-  };
-  extendToken('dotA', IR.shl, ASM.slli);
-  extendToken('inputA', IR.a, ASM.a0src);
-  extendToken('weightA', IR.one, ASM.one);
-  extendToken('codeZ', IR.z, ASM.a0dst);
-  extendToken('codeEq', IR.eq, IR.eq);
-  tracks.codeEq.o = [[0, 0], [.45, 1], [T_ASM + .1, 1], [T_ASM + .9, 0]];
-  extendToken('neuron', IR.add, ASM.add);
-  extendToken('inputB', IR.b, ASM.a1);
-
-  tracks.tVal = {
-    x: [[0, IR.t.x, 'linear'], [T_ASM, IR.t.x, 'inOut'], [T_ASM_SETTLE, ASM.t0.x, 'inOut'], [T_RT_DEPART + .4, ASM.t0.x]],
-    y: [[0, IR.t.y, 'linear'], [T_ASM, IR.t.y, 'inOut'], [T_ASM_SETTLE, ASM.t0.y, 'inOut'], [T_RT_DEPART + .4, ASM.t0.y]],
-    s: [[0, .48]],
-    ir: [[0, 0, 'linear'], [T_IR + .5, 0], [T_IR + 1.0, 1]],
-    asm: [[0, 0, 'linear'], [T_ASM + .15, 0], [T_ASM + 1.0, 1]],
-    o: [[0, 0, 'linear'], [T_IR + .45, 0], [T_IR + .95, 1], [T_RT_DEPART + .4, 1], [T_RT_DEPART + 1.4, 0]],
-  };
-
-  tracks.irLine1 = { o: [[0, 0], [T_IR + .45, 0], [T_IR + 1.2, .72], [T_ASM + .7, .72], [T_ASM + 1.6, 0]] };
-  tracks.irLine2 = { o: [[0, 0], [T_IR + .5, 0], [T_IR + 1.25, .72], [T_ASM + .7, .72], [T_ASM + 1.6, 0]] };
+  tracks.irLine1 = { o: [[0, 0, 'linear'], [T_IR + .35, 0, 'linear'], [T_IR + .75, .72, 'linear'], [T_ASM, .72, 'linear'], [T_ASM + .3, 0, 'linear']] };
+  tracks.irLine2 = { o: [[0, 0, 'linear'], [T_IR + .39, 0, 'linear'], [T_IR + .79, .72, 'linear'], [T_ASM, .72, 'linear'], [T_ASM + .3, 0, 'linear']] };
   for (let i = 0; i < assembly.length; i++) {
-    tracks['asmLine' + i] = { o: [[0, 0, 'linear'], [T_ASM + .3 + i * .04, 0], [T_ASM + 1.1 + i * .04, .84], [T_RT_DEPART, .84], [T_RT_DEPART + 1.1, 0]] };
+    tracks['asmLine' + i] = {
+      o: [[0, 0, 'linear'], [T_ASM + .3 + i * .04, 0, 'linear'], [T_ASM + .65 + i * .04, .84, 'linear'], [T_RT_DEPART, .84, 'linear'], [T_RT_DEPART + .3, 0, 'linear']],
+    };
   }
-  tracks.asmHighlight = { o: [[0, 0], [24.3, 0], [24.8, 1], [T_RT_DEPART, 1], [T_RT_DEPART + .8, 0]] };
+  tracks.asmHighlight = { o: [[0, 0, 'linear'], [24.2, 0, 'linear'], [24.55, 1, 'linear'], [T_RT_DEPART, 1, 'linear'], [T_RT_DEPART + .25, 0, 'linear']] };
 
-  /* ---- Runtime scene (S1) ---- */
-  tracks.rtScene = { o: [[0, 0, 'linear'], [T_RT_DEPART + .4, 0], [T_RT_DEPART + 1.9, 1], [T_PROC_DEPART + .4, 1], [T_PROC_DEPART + 1.6, 0]] };
-  for (const [id, d] of Object.entries(RT_LINKS)) {
-    tracks[id] = { d: [[0, shiftX(d, RX), 'linear']] };
-  }
-  tracks.rtPaGlow = { o: [[0, 0], [30.55, 0], [30.9, 1], [T_PROC_DEPART + .4, 1], [T_PROC_DEPART + 1.3, 0]] };
-  tracks.rtWordGlow = { o: [[0, 0], [T_PHYS + .1, 0], [T_PHYS + .6, 1], [T_PROC_DEPART + .4, 1], [T_PROC_DEPART + 1.3, 0]] };
+  /* ---- S1: process address space, page walk, physical memory ---- */
+  tracks.rtScene = {
+    o: [[0, 0, 'linear'], [T_RT_ARRIVE - .1, 0, 'linear'], [T_RT_ARRIVE + .2, 1, 'linear'], [T_PROC_DEPART, 1, 'linear'], [T_PROC_DEPART + .3, 0, 'linear']],
+  };
+  for (const [id, d] of Object.entries(RT_LINKS)) tracks[id] = { d: [[0, shiftX(d, RX), 'linear']] };
+  tracks.rtPaGlow = { o: [[0, 0, 'linear'], [30.55, 0, 'linear'], [30.85, 1, 'linear'], [T_PROC_DEPART, 1, 'linear'], [T_PROC_DEPART + .3, 0, 'linear']] };
+  tracks.rtWordGlow = { o: [[0, 0, 'linear'], [T_PHYS + .1, 0, 'linear'], [T_PHYS + .4, 1, 'linear'], [T_PROC_DEPART, 1, 'linear'], [T_PROC_DEPART + .3, 0, 'linear']] };
 
-  /* ---- Instruction word chip (memory → pipeline) ---- */
+  /* Instruction word card: travels with the camera from memory to Execute. */
+  const chipMoves = [[T_PROC_DEPART, T_PROC_ARRIVE], [34.4, 34.95], [35.1, 35.65]];
   tracks.instrChip = {
-    x: [[0, RX + 536, 'linear'], [T_PROC_DEPART, RX + 536, 'inOut'], [T_PROC_ARRIVE - .1, PX + 100, 'inOut'], [34.4, PX + 100, 'inOut'], [35.2, PX + 210, 'inOut'], [36.0, PX + 320], [T_ALU + .6, PX + 320]],
-    y: [[0, 168, 'linear'], [T_PROC_DEPART, 168, 'inOut'], [T_PROC_ARRIVE - .1, 250, 'linear'], [T_ALU + .6, 250]],
-    s: [[0, .82, 'linear'], [T_PROC_DEPART, .82, 'inOut'], [T_PROC_ARRIVE, .9, 'inOut'], [T_ALU, .88]],
-    o: [[0, 0, 'linear'], [T_PROC_DEPART - .05, 0], [T_PROC_DEPART + .35, 1], [T_ALU + .1, 1], [T_ALU + .7, 0]],
+    x: chain([RX + 536, PX + 100, PX + 210, PX + 320], chipMoves),
+    y: chain([168, 250, 250, 250], chipMoves),
+    s: [[0, .82, 'linear']],
+    o: [[0, 0, 'linear'], [T_PROC_DEPART - .05, 0, 'linear'], [T_PROC_DEPART + .25, 1, 'linear'], [36.85, 1, 'linear'], [37.1, 0, 'linear']],
   };
-  tracks.chipWord = { o: [[0, 1, 'linear'], [34.15, 1], [34.65, 0]] };
-  tracks.chipAdd = { o: [[0, 0, 'linear'], [34.15, 0], [34.65, 1]] };
+  tracks.chipWord = { o: [[0, 1, 'linear'], [34.15, 1, 'linear'], [34.55, 0, 'linear']] };
+  tracks.chipAdd = { o: [[0, 0, 'linear'], [34.15, 0, 'linear'], [34.55, 1, 'linear']] };
 
-  /* ---- Processor scene (S2) ---- */
-  tracks.pipeScene = { o: [[0, 0, 'linear'], [T_PROC_DEPART + .4, 0], [T_PROC_ARRIVE - .1, 1], [36.4, 1], [37.3, 0]] };
-  tracks.exBox = { o: [[0, 0, 'linear'], [T_PROC_DEPART + .4, 0], [T_PROC_ARRIVE - .1, 1], [T_ALU, 1], [T_ALU + .7, 0]] };
-  tracks.aluScene = { o: [[0, 0, 'linear'], [T_ALU, 0], [T_ALU + .8, 1], [T_RIPPLE - .2, 1], [T_RIPPLE + .6, 0]] };
-  tracks.aluResult = {
-    x: [[0, 438]], y: [[0, 204]],
-    s: [[0, .45, 'linear'], [38.25, .45, 'outCubic'], [38.8, 1]],
-    o: [[0, 0, 'linear'], [38.25, 0], [38.55, 1]],
+  /* ---- S2: pipeline → ALU → four-bit adder ---- */
+  const dissolveOut = [[T_ALU - .15, 1, 'linear'], [T_ALU + .1, 0, 'linear']];
+  tracks.pipeScene = {
+    o: [[0, 0, 'linear'], [T_PROC_ARRIVE - .18, 0, 'linear'], [T_PROC_ARRIVE + .15, 1, 'linear'], ...dissolveOut],
   };
+  tracks.exBox = {
+    o: [[0, 0, 'linear'], [T_PROC_ARRIVE - .18, 0, 'linear'], [T_PROC_ARRIVE + .15, 1, 'linear'], ...dissolveOut],
+  };
+  tracks.aluScene = { o: [[0, 0, 'linear'], [T_ALU - .02, 0, 'linear'], [T_ALU + .25, 1, 'linear'], [38.95, 1, 'linear'], [39.2, 0, 'linear']] };
+  tracks.aluResult = { o: [[0, 0, 'linear'], [38.25, 0, 'linear'], [38.55, 1, 'linear']] };
   for (const [id, d] of Object.entries(ALU_IN)) tracks[id] = { d: [[0, shiftX(d, PX), 'linear']] };
 
-  tracks.rippleScene = { o: [[0, 0, 'linear'], [T_RIPPLE - .1, 0], [T_RIPPLE + .8, 1], [T_GATES_DEPART + .2, 1], [T_GATES_DEPART + 1.4, 0]] };
+  tracks.rippleScene = {
+    o: [[0, 0, 'linear'], [T_RIPPLE + .52, 0, 'linear'], [T_RIPPLE + .8, 1, 'linear'], [T_GATES_DEPART, 1, 'linear'], [T_GATES_DEPART + .28, 0, 'linear']],
+  };
   const sumTimes = [[0, 40.55, 40.8], [1, 40.85, 41.1], [2, 41.32, 41.57], [3, 41.66, 41.91]];
   for (const [index, from, to] of sumTimes) {
-    tracks['sumBit' + index] = { o: [[0, 0], [from, 0], [to, 1]] };
+    tracks['sumBit' + index] = { o: [[0, 0, 'linear'], [from, 0, 'linear'], [to, 1, 'linear']] };
   }
-  tracks.ripFormula = { o: [[0, 0], [41.85, 0], [42.2, 1]] };
-  tracks.ripCO0 = { o: [[0, 0], [40.6, 0], [40.85, 1]] };
-  tracks.ripCO1 = { o: [[0, 0], [41.02, 0], [41.25, 1]] };
-  tracks.ripCO2 = { o: [[0, 0], [41.37, 0], [41.6, 1]] };
-  tracks.bit2Focus = { o: [[0, 0], [41.9, 0], [42.3, 1], [43.1, 1], [43.7, 0]] };
-  for (const [id, d] of Object.entries({ ripPulse0: RIP.pulse0, ripPulse1: RIP.pulse1, ripPulse2: RIP.pulse2 })) tracks[id] = { d: [[0, shiftX(d, PX), 'linear']] };
+  tracks.ripFormula = { o: [[0, 0, 'linear'], [41.85, 0, 'linear'], [42.2, 1, 'linear']] };
+  tracks.ripCO0 = { o: [[0, 0, 'linear'], [40.6, 0, 'linear'], [40.85, 1, 'linear']] };
+  tracks.ripCO1 = { o: [[0, 0, 'linear'], [41.02, 0, 'linear'], [41.25, 1, 'linear']] };
+  tracks.ripCO2 = { o: [[0, 0, 'linear'], [41.37, 0, 'linear'], [41.6, 1, 'linear']] };
+  tracks.bit2Focus = { o: [[0, 0, 'linear'], [41.9, 0, 'linear'], [42.2, 1, 'linear']] };
+  for (const [id, d] of Object.entries({ ripPulse0: RIP.pulse0, ripPulse1: RIP.pulse1, ripPulse2: RIP.pulse2 })) {
+    tracks[id] = { d: [[0, shiftX(d, PX), 'linear']] };
+  }
 
-  /* ---- Gate network (S3) ---- */
-  tracks.gateScene = { o: [[0, 0, 'linear'], [T_GATES_DEPART + .4, 0], [T_GATES_ARRIVE - .1, 1], [T_TZOOM + .2, 1], [T_TZOOM + 1.0, .22], [T_TZOOM + 1.5, 0]] };
+  /* ---- S3: full-adder gates and CMOS transistors ---- */
+  tracks.gateScene = {
+    o: [[0, 0, 'linear'], [T_GATES_ARRIVE - .2, 0, 'linear'], [T_GATES_ARRIVE + .1, 1, 'linear'], [T_TZOOM, 1, 'linear'], [T_TZOOM + .25, 0, 'linear']],
+  };
   for (const [id, d] of GATE_BRANCHES) tracks[id] = { d: [[0, shiftX(d, GX), 'linear']] };
-  tracks.gateSumBit = { o: [[0, 0], [45.6, 0], [45.9, 1]] };
-  tracks.gateCoutBit = { o: [[0, 0], [45.6, 0], [45.9, 1]] };
-  tracks.gateFormula = { o: [[0, 0], [45.3, 0], [45.9, 1]] };
-  tracks.andFocus = { o: [[0, 0], [46.4, 0], [46.8, 1], [T_TZOOM + .7, 1], [T_TZOOM + 1.2, 0]] };
+  tracks.gateSumBit = { o: [[0, 0, 'linear'], [45.95, 0, 'linear'], [46.2, 1, 'linear']] };
+  tracks.gateCoutBit = { o: [[0, 0, 'linear'], [45.95, 0, 'linear'], [46.2, 1, 'linear']] };
+  tracks.gateFormula = { o: [[0, 0, 'linear'], [45.65, 0, 'linear'], [46.0, 1, 'linear']] };
+  tracks.andFocus = { o: [[0, 0, 'linear'], [46.4, 0, 'linear'], [46.7, 1, 'linear'], [T_TZOOM, 1, 'linear'], [T_TZOOM + .25, 0, 'linear']] };
+  tracks.transScene = {
+    o: [[0, 0, 'linear'], [T_TRANS - .12, 0, 'linear'], [T_TRANS + .18, 1, 'linear'], [T_SILICON_DEPART, 1, 'linear'], [T_SILICON_DEPART + .3, 0, 'linear']],
+  };
 
-  /* ---- Transistor zoom + silicon (S3/S4) ---- */
-  tracks.transScene = { o: [[0, 0, 'linear'], [T_TZOOM + .5, 0], [T_TZOOM + 1.6, 1], [T_SILICON_DEPART, 1], [T_SILICON_DEPART + 1.1, 0]] };
-  tracks.siliconScene = { o: [[0, 0, 'linear'], [T_SILICON_DEPART + .4, 0], [T_SILICON_ARRIVE - .1, 1]] };
+  /* ---- S4: routed layout ---- */
+  tracks.siliconScene = { o: [[0, 0, 'linear'], [T_SILICON_ARRIVE - .1, 0, 'linear'], [T_SILICON_ARRIVE + .2, 1, 'linear']] };
 
   return { camera, tracks };
 }
@@ -463,7 +507,7 @@ const GLINTS = [
 ];
 
 const CAPTIONS = [
-  { t: 0, chapter: 'Model', text: 'Two inputs feed a small network.' },
+  { t: 0, chapter: 'Model', text: 'Signals pass through a small network.' },
   { t: 1.35, chapter: 'Model', text: 'The camera moves into the neuron as its weighted inputs arrive.' },
   { t: 3.8, chapter: 'Model', text: 'Inside, the connections and weights become a weighted sum.' },
   { t: 6.3, chapter: 'Compiler', text: 'The same terms rearrange into a line of source code.' },
@@ -477,16 +521,16 @@ const CAPTIONS = [
   { t: T_ALU + .6, chapter: 'Processor', text: 'In Execute, the ALU adds 6 and 3, writing 9 to a0.' },
   { t: T_RIPPLE, chapter: 'Processor', text: 'Inside the ALU, a four-bit adder ripples a carry from right to left.' },
   { t: T_GATES_DEPART, chapter: 'Silicon', text: 'Zoom into bit 2: five logic gates resolve its sum and carry.' },
-  { t: T_TZOOM + .5, chapter: 'Silicon', text: 'The AND gate is a CMOS NAND followed by an inverter—six transistors.' },
+  { t: T_TZOOM + 1.05, chapter: 'Silicon', text: 'The AND gate is a CMOS NAND followed by an inverter—six transistors.' },
   { t: T_SILICON_DEPART, chapter: 'Silicon', text: 'Pull back to the routed SkyWater 130 nm ASIC layout.' },
 ];
 
 const CHAPTERS = [
   { name: 'Model', t: 0, jump: 0, href: 'work/alexnet/', link: 'AlexNet study' },
   { name: 'Compiler', t: 6.3, jump: 10.6, href: 'stack/index.html#compiler', link: 'ChocoPy notes' },
-  { name: 'Runtime', t: T_RT_DEPART, jump: 28.25, href: 'stack/index.html#memory', link: 'Memory notes' },
+  { name: 'Runtime', t: T_RT_DEPART, jump: 28.6, href: 'stack/index.html#memory', link: 'Memory notes' },
   { name: 'Processor', t: T_PROC_ARRIVE, jump: 34.25, href: 'work/risc-v/', link: 'RISC-V study' },
-  { name: 'Silicon', t: T_GATES_DEPART, jump: 45.8, href: 'work/risc-v/index.html#physical-layout', link: 'ASIC layout' },
+  { name: 'Silicon', t: T_GATES_DEPART, jump: 46.3, href: 'work/risc-v/index.html#physical-layout', link: 'ASIC layout' },
 ];
 
 export function filmSpec() {
@@ -533,22 +577,18 @@ function fet(x, y, kind, label) {
 function markup(view) {
   const { inputs, weights } = computation;
   const layout = view.asset('projects/riscv-routed.webp');
-  const bgWires = [
-    curve(AX, AY, HT.x, HT.y), curve(AX, AY, HB.x, HB.y),
-    curve(BX, BY, HT.x, HT.y), curve(BX, BY, HB.x, HB.y),
-    curve(HT.x, HT.y, OT.x, OT.y), curve(HT.x, HT.y, OB.x, OB.y),
-    curve(NX, NY, OT.x, OT.y), curve(NX, NY, OB.x, OB.y),
-    curve(HB.x, HB.y, OT.x, OT.y), curve(HB.x, HB.y, OB.x, OB.y),
-  ].map(d => `<path class="film-wire" d="${d}"/>`).join('');
-
-  const bgNodes = `
-    <circle class="film-node" cx="${HT.x}" cy="${HT.y}" r="13"/><circle class="film-pin" cx="${HT.x}" cy="${HT.y}" r="4"/>
-    <circle class="film-node" cx="${HB.x}" cy="${HB.y}" r="13"/><circle class="film-pin" cx="${HB.x}" cy="${HB.y}" r="4"/>
-    <circle class="film-node" cx="${OT.x}" cy="${OT.y}" r="16"/><circle class="film-pin" cx="${OT.x}" cy="${OT.y}" r="4"/>
-    <circle class="film-node" cx="${OB.x}" cy="${OB.y}" r="16"/><circle class="film-pin" cx="${OB.x}" cy="${OB.y}" r="4"/>
-    <text class="film-micro" x="${AX}" y="395" text-anchor="middle">Input</text>
-    <text class="film-micro" x="${NX}" y="395" text-anchor="middle">Neuron</text>
-    <text class="film-micro" x="${OT.x}" y="395" text-anchor="middle">Output</text>`;
+  const netWires = [];
+  for (let layer = 0; layer < NET_LAYERS.length - 1; layer++) {
+    const from = NET_LAYERS[layer], to = NET_LAYERS[layer + 1];
+    for (const y1 of from.ys) for (const y2 of to.ys) {
+      netWires.push(`<path class="film-net-wire" d="M${from.x} ${y1}L${to.x} ${y2}"/>`);
+    }
+  }
+  const bgWires = netWires.join('');
+  const bgNodes = NET_LAYERS.map(({ x, ys, r }, layer) => ys.map(y => {
+    if (layer === 1 && (y === AY || y === BY)) return '';
+    return `<circle class="film-net-node" cx="${x}" cy="${y}" r="${r}"/>`;
+  }).join('')).join('');
 
   const weightsMarkup = `
     <g data-track="weightA" transform="translate(195 168)" style="--swap:0">
@@ -565,14 +605,14 @@ function markup(view) {
 
   const inputsMarkup = `
     <g data-track="inputA" transform="translate(${AX} ${AY})" style="--swap:0">
-      <g class="layer-a"><circle class="film-node" r="24"/><text class="film-math" font-size="22" text-anchor="middle" dominant-baseline="central">${inputs[0]}</text></g>
+      <g class="layer-a"><circle class="film-net-node" r="10.5"/><text class="film-math film-net-value" data-track="valA" font-size="12.5" text-anchor="middle" dominant-baseline="central">${inputs[0]}</text></g>
       <g class="layer-b"><text class="film-var" font-size="28" text-anchor="middle" dominant-baseline="central">a</text></g>
       <g class="layer-c"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">a</text></g>
       <g class="layer-d"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">%a</text></g>
       <g class="layer-e"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">a0</text></g>
     </g>
     <g data-track="inputB" transform="translate(${BX} ${BY})" style="--swap:0">
-      <g class="layer-a"><circle class="film-node" r="24"/><text class="film-math" font-size="22" text-anchor="middle" dominant-baseline="central">${inputs[1]}</text></g>
+      <g class="layer-a"><circle class="film-net-node" r="10.5"/><text class="film-math film-net-value" data-track="valB" font-size="12.5" text-anchor="middle" dominant-baseline="central">${inputs[1]}</text></g>
       <g class="layer-b"><text class="film-var" font-size="28" text-anchor="middle" dominant-baseline="central">b</text></g>
       <g class="layer-c"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">b</text></g>
       <g class="layer-d"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">%b</text></g>
@@ -634,12 +674,12 @@ function markup(view) {
   const asmHighlightW = assembly[1].length * asmCw + 20;
 
   const codeTokensMarkup = `
-    <g data-track="codeZ" transform="translate(205 190) scale(.44)">
+    <g data-track="codeZ" transform="translate(${codeTokens.z.x} ${codeTokens.z.y}) scale(.44)">
       <g class="layer-c"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">z</text></g>
       <g class="layer-d"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">%z</text></g>
       <g class="layer-e"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">a0</text></g>
     </g>
-    <g data-track="codeEq" transform="translate(214 196) scale(.44)">
+    <g data-track="codeEq" transform="translate(${codeTokens.eq.x} ${codeTokens.eq.y}) scale(.44)">
       <g class="layer-c"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">=</text></g>
       <g class="layer-d"><text class="film-code" font-size="28" text-anchor="middle" dominant-baseline="central">=</text></g>
     </g>`;
@@ -647,7 +687,7 @@ function markup(view) {
   const edgesMarkup = AST_EDGES.map(([id, parent, child]) =>
     `<path class="film-ast-edge" data-track="${id}" pathLength="1" d="${edgePath(AST[parent], AST[child])}"/>`).join('');
   const nodesMarkup = Object.entries(AST).map(([key, pos]) =>
-    `<g data-track="node${key[0].toUpperCase()}${key.slice(1)}" transform="translate(${pos.x} ${pos.y}) scale(.4)" style="opacity:0"><circle class="film-ast-node" r="${NODE_R}"/></g>`).join('');
+    `<g data-track="node${key[0].toUpperCase()}${key.slice(1)}" transform="translate(${pos.x} ${pos.y})" style="opacity:0"><circle class="film-ast-node" r="${NODE_R}"/></g>`).join('');
 
   /* S1 — runtime */
   const runtime = `<g data-track="rtScene" transform="translate(${RX} 0)" style="opacity:0">
@@ -751,7 +791,7 @@ function markup(view) {
     <circle class="film-node" cx="208" cy="258" r="16"/>
     <text class="film-math film-num" x="208" y="259" text-anchor="middle" dominant-baseline="central">${terms[1]}</text>
     <text class="film-ui-tag" x="208" y="292" text-anchor="middle">a1</text>
-    <g data-track="aluResult" transform="translate(438 204) scale(.45)" style="opacity:0">
+    <g data-track="aluResult" transform="translate(438 204)" style="opacity:0">
       <circle class="film-node is-focus" r="16"/>
       <text class="film-math film-num" x="0" y="1" text-anchor="middle" dominant-baseline="central">${dot}</text>
     </g>
@@ -848,7 +888,7 @@ function markup(view) {
     <text class="film-die-number" x="92" y="198">${dot}</text>
     <text class="film-die-mono" x="94" y="226">0b${binary(dot)}</text>
     <text class="film-die-label" x="92" y="280">SkyWater 130 nm</text>
-    <text class="film-die-micro" x="92" y="300">Course ASIC layout</text>
+    <text class="film-die-micro" x="92" y="300">ASIC layout</text>
     <text class="film-die-micro" x="92" y="318">Routed · Innovus</text>
     <rect class="film-die-frame" x="286" y="44" width="272" height="342" rx="2"/>
     <image href="${layout}" x="298" y="52" width="248" height="326" preserveAspectRatio="xMidYMid meet" class="film-layout"/>
@@ -865,10 +905,13 @@ function markup(view) {
         <path d="M25 0H0V25" fill="none" stroke="#adc8a51c" stroke-width="1"/>
       </pattern>
     </defs>
-    <g data-track="camera">
+    <g data-camera>
       <g data-track="network" class="film-network" style="opacity:0">${bgWires}${bgNodes}</g>
-      <path data-track="wireA" class="film-focus-wire" d="M94 152C150 158,228 198,283 203"/>
-      <path data-track="wireB" class="film-focus-wire" d="M94 278C150 272,228 232,283 227"/>
+      <path data-track="wireA" class="film-focus-wire" d="${cubicD(WIRE_A)}" style="opacity:0"/>
+      <path data-track="wireB" class="film-focus-wire" d="${cubicD(WIRE_B)}" style="opacity:0"/>
+      <path data-track="mathUnderlineA" class="film-focus-wire" d="${cubicD(MATH_UNDERLINE_A)}" style="opacity:0"/>
+      <path data-track="mathUnderlineB" class="film-focus-wire" d="${cubicD(MATH_UNDERLINE_B)}" style="opacity:0"/>
+      <path data-track="codeUnderline" class="film-focus-wire" d="M214 195H306" style="opacity:0"/>
       ${sourceLines}
       <rect class="film-asm-highlight" data-track="asmHighlight" x="${asmHighlightX}" y="${asmY(1) - 11}" width="${asmHighlightW}" height="22" rx="2" style="opacity:0"/>
       ${irLines}

@@ -1,7 +1,7 @@
 export const profile = {
   name: 'Lucas Zheng',
   headline: 'Systems & AI infrastructure engineer',
-  intro: 'Hi there! I study CS at UC Berkeley and enjoy working on making software faster; from CPU kernels to model serving. I also build fun hobby projects.',
+  intro: 'Hi there! I study CS at UC Berkeley and am interested in building efficient systems across the computing stack. I also build fun hobby projects.',
   about: [
     'I like problems that make me look one layer deeper. At Nexthop that meant following dropped packets through an ASIC. In a photography project it meant figuring out why three exposures of the same scene refused to line up.',
     'Away from low-level work I make games, experiment with cameras, and learn to identify the birds I see around the Bay Area.',
@@ -61,7 +61,7 @@ export const latency = {
 export const layout = {
   image: 'projects/riscv-layout.webp',
   alt: 'RISC-V floorplan with SRAM macros and the pad ring',
-  caption: 'SkyWater 130 nm floorplan from the course project. The SRAM macros sit inside the pad ring.',
+  caption: 'SkyWater 130 nm floorplan. The SRAM macros sit inside the pad ring.',
 };
 
 export const edgeComparison = {
@@ -71,7 +71,7 @@ export const edgeComparison = {
   overlayAlt: 'Canny edges extracted from the Lake Tahoe image',
   start: 'Canny edges',
   end: 'Original photo',
-  caption: 'Canny edges applied to a photograph from my CS 180 work. The Graviton3 timing comes from the course benchmark.',
+  caption: 'Canny edges applied to a test photograph. Graviton3 timing comes from the benchmark.',
 };
 
 export const colorComparison = {
@@ -104,9 +104,8 @@ export const projects = [
     category: 'CPU performance',
     group: 'systems',
     description: 'Profiling and tuning the edge-detection pipeline on a four-core Arm CPU.',
-    context: 'UC Berkeley · CS 152',
     stack: 'C/C++ · OpenMP · APerf',
-    metric: ['6.25×', 'Speedup over the course baseline'],
+    metric: ['6.25×', 'Speedup over the supplied baseline'],
     rowMetric: { value: '6.25×', label: 'speedup' },
     media: { type: 'profile', compare: edgeComparison },
     sections: [
@@ -114,7 +113,7 @@ export const projects = [
       { title: 'Change the arithmetic and the memory access', text: 'I split the 2D Gaussian filter into two 1D passes, reused row-sized scratch storage, and separated border cases from the interior. In the gradient stage, comparisons against tangent thresholds replaced atan2 when choosing among four directions.' },
       { title: 'Parallelize where it pays', text: 'OpenMP let me distribute blur, Sobel, gradient processing, and non-maximum suppression by row. An attempt to parallelize thresholding was less effective. I prioritized the stages where the work divided cleanly across cores.' },
     ],
-    links: [['Course assignment', 'https://cs152.org/lab/lab5/']],
+    links: [['Lab 5 assignment', 'https://cs152.org/lab/lab5/']],
   },
   {
     slug: 'alexnet',
@@ -123,7 +122,6 @@ export const projects = [
     category: 'Accelerator performance',
     group: 'systems',
     description: 'Profiling and optimizing neural network kernels.',
-    context: 'UC Berkeley · CS 152',
     stack: 'Python · Neuron Kernel Interface · Neuron Explorer',
     metric: ['539 → 206 µs', 'FC1 kernel latency'],
     rowMetric: { value: '539 → 206', unit: 'µs', label: 'FC1 kernel latency' },
@@ -133,7 +131,25 @@ export const projects = [
       { title: 'Widen the weight tile', text: 'I widened the moving weight tile in the first fully connected layer from 128×128 to 128×512. FC1 fell from 539 µs to 206 µs in that experiment. Swapping the stationary and moving operands in a follow-up experiment performed worse.' },
       { title: 'Reduce packing overhead', text: 'Reorganizing RGB patch packing across more vector lanes and zeroing padding in bulk brought the packing step from 440 µs to 70 µs across the measured iterations.' },
     ],
-    links: [['Course assignment', 'https://cs152.org/lab/lab6/']],
+    links: [['Lab 6 assignment', 'https://cs152.org/lab/lab6/']],
+  },
+  {
+    slug: 'chocopy',
+    title: 'ChocoPy compiler',
+    subtitle: 'RISC-V code generation',
+    category: 'Compilers',
+    group: 'systems',
+    description: 'A ChocoPy compiler from lexer to RV32I assembly, built independently.',
+    stack: 'Python · ChocoPy · RV32I',
+    metric: ['RV32I', 'Code generation target'],
+    rowMetric: { value: 'RV32I', label: 'code generation target', block: true },
+    media: { type: 'compiler' },
+    sections: [
+      { title: 'The full pipeline', text: 'I built the compiler end to end: lexing, parsing, semantic analysis, type inference, and RISC-V code generation. I completed the project on my own, and each stage turns the program into a smaller, more explicit representation for the next one.' },
+      { title: 'Resolve and type-check before emitting code', text: 'Semantic analysis checks names, scopes, and types, and type inference supplies expression types that are not written in the source. Catching those errors before code generation keeps the backend focused on a well-typed syntax tree.' },
+      { title: 'Walk typed trees to RV32I', text: 'Code generation lowers the typed syntax tree to RV32I assembly, turning expressions, variables, and control flow into instructions that follow the RISC-V calling convention.' },
+    ],
+    links: [['ChocoPy language spec', 'https://chocopy.org/']],
   },
   {
     slug: 'risc-v',
@@ -142,7 +158,6 @@ export const projects = [
     category: 'Computer architecture',
     group: 'systems',
     description: 'From Verilog to a physical ASIC implementation.',
-    context: 'UC Berkeley · EECS 151 · Team project',
     stack: 'Verilog · SkyWater 130 nm · Cadence Innovus',
     metric: ['19.375 ns', 'Post-route critical path'],
     rowMetric: { value: '19.375', unit: 'ns', label: 'post-route critical path' },
@@ -225,7 +240,6 @@ export const projects = [
     category: 'Computational photography',
     group: 'creative',
     description: 'I aligned century-old glass-plate exposures to reconstruct full-color photographs.',
-    context: 'UC Berkeley · CS 180',
     stack: 'Python · NumPy · Image pyramids',
     media: { type: 'comparison', ...colorComparison },
     sections: [
@@ -240,10 +254,36 @@ export const projects = [
 const archiveEntry = (title, kind, description, href, image, video) =>
   ({ title, kind, description, href, image, video });
 
+export const education = {
+  school: 'UC Berkeley',
+  url: 'https://www.berkeley.edu/',
+  degree: 'B.A. Computer Science (EECS Honors) and Data Science',
+  period: 'Expected May 2028',
+  gpa: 'GPA 3.96',
+  coursework: [
+    {
+      group: 'Systems',
+      courses: [['CS 162', 'Operating Systems'], ['CS 168', 'Computer Networks'], ['CS 164', 'Compilers']],
+    },
+    {
+      group: 'Architecture',
+      courses: [['CS 152', 'Computer Architecture'], ['EECS 151/151LA', 'Digital Design & ASICs'], ['CS 61C', 'Machine Structures']],
+    },
+    {
+      group: 'Machine learning',
+      courses: [['CS 189', 'Machine Learning'], ['CS 180', 'Computer Vision'], ['DATA 100', 'Data Science'], ['EE 229A', 'Graduate Information Theory']],
+    },
+    {
+      group: 'Algorithms',
+      courses: [['EECS 126', 'Probability'], ['EECS 127', 'Optimization'], ['CS 170', 'Algorithms'], ['MATH 110', 'Linear Algebra'], ['MATH 128A', 'Numerical Analysis']],
+    },
+  ],
+};
+
 export const collections = [
   {
     slug: 'computer-vision',
-    title: 'Computer vision & photography',
+    title: 'Computer vision',
     description: 'Image reconstruction, frequencies, flow models, mosaics, and experiments.',
     original: vision + 'index.html',
     external: true,
@@ -264,7 +304,7 @@ export const collections = [
   },
   {
     slug: 'early-builds',
-    title: 'Early builds',
+    title: 'Early work',
     description: 'Robotics, embedded systems, IoT, and hackathon projects.',
     original: early,
     external: true,

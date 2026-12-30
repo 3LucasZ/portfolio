@@ -20,7 +20,7 @@ export function stackWalkthrough(view) {
       </section>
       <section class="stack-note" id="compiler">
         <h3>ChocoPy and lowering</h3>
-        <p>In CS 164 I worked on ChocoPy code generation from typed syntax trees to RISC-V. The animation follows the assignment’s expression tree and uses a small SSA-style teaching IR to make the scalar lowering visible. The register-only RV32I example takes <code>a</code> and <code>b</code> in <code>a0</code> and <code>a1</code> and returns in <code>a0</code>. ${view.ref('https://chocopy.org/', 'ChocoPy project and implementation guide', 'text-link', '↗')}</p>
+        <p>I built ChocoPy code generation from typed syntax trees to RISC-V. The animation follows an expression tree and uses a small SSA-style teaching IR to make the scalar lowering visible. The register-only RV32I example takes <code>a</code> and <code>b</code> in <code>a0</code> and <code>a1</code> and returns in <code>a0</code>. ${view.ref('https://chocopy.org/', 'ChocoPy project and implementation guide', 'text-link', '↗')}</p>
         <div class="stack-code-pair">
           <div><h4>ChocoPy</h4>${code(source)}</div>
           <div><h4>RV32I</h4>${code(assembly)}</div>
@@ -33,7 +33,7 @@ export function stackWalkthrough(view) {
       </section>
       <section class="stack-note" id="processor">
         <h3>Pipeline and ALU</h3>
-        <p>In the illustrated five-stage pipeline, <code>SLLI</code> shifts ${inputs[0]} left one place to produce ${terms[0]}. The EX/MEM register forwards it to the dependent <code>ADD</code> in Execute. <code>ADD</code> passes through Memory with its data-cache access disabled and writes ${dot} back to <code>a0</code>. My EECS 151 core groups the stages into three and inserts bubbles to handle dependencies. ${view.ref('work/risc-v/', 'Pipelined RISC-V case study', 'text-link', '↗')}</p>
+        <p>In the illustrated five-stage pipeline, <code>SLLI</code> shifts ${inputs[0]} left one place to produce ${terms[0]}. The EX/MEM register forwards it to the dependent <code>ADD</code> in Execute. <code>ADD</code> passes through Memory with its data-cache access disabled and writes ${dot} back to <code>a0</code>. My RISC-V core groups the stages into three and inserts bubbles to handle dependencies. ${view.ref('work/risc-v/', 'Pipelined RISC-V case study', 'text-link', '↗')}</p>
       </section>
       <section class="stack-note" id="logic">
         <h3>Carry and physical layout</h3>

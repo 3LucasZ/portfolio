@@ -277,7 +277,7 @@ function silicon(layout) {
     ${text(54, 278, activation, 'die-number')}
     ${text(56, 311, `0b${binary(activation)}`, 'die-mono')}
     ${text(55, 361, 'SkyWater 130 nm', 'die-label')}
-    ${text(55, 382, 'Course ASIC layout', 'die-micro')}
+    ${text(55, 382, 'ASIC layout', 'die-micro')}
     ${box(308, 36, 278, 356, 'die-mat', 2)}
     <image class="st-layout-image" href="${layout}" x="323" y="46" width="248" height="336" preserveAspectRatio="xMidYMid meet"/>
   `;

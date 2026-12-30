@@ -6,8 +6,8 @@
   const spec = JSON.parse(figure.querySelector('[data-film-spec]').textContent);
   const duration = spec.duration;
 
-  const cameraEl = svg.querySelector('[data-track="camera"]');
-  const trackEls = [...svg.querySelectorAll('[data-track]')].filter(el => el !== cameraEl);
+  const cameraEl = svg.querySelector('[data-camera]');
+  const trackEls = [...svg.querySelectorAll('[data-track]')];
   const pulseEls = [...svg.querySelectorAll('[data-pulse]')];
   const glintEls = [...svg.querySelectorAll('[data-glint]')];
 
@@ -32,7 +32,10 @@
     inQuad: t => t * t,
   };
   const interp = (a, b, t) => Array.isArray(a) ? a.map((v, i) => mix(v, b[i], t)) : mix(a, b, t);
+  const near = (a, b) => Array.isArray(a) ? a.every((v, i) => Math.abs(v - b[i]) < 1e-6) : Math.abs(a - b) < 1e-6;
 
+  /* Deterministic keyframe sampling: [time, value, ease]. Easing is explicit and
+     defaults to linear, so a value only moves when a keyframe says it should. */
   function sample(keys, t) {
     if (t <= keys[0][0]) return keys[0][1];
     const last = keys[keys.length - 1];
@@ -40,19 +43,73 @@
     let i = 1;
     while (i < keys.length && keys[i][0] <= t) i++;
     const [t0, v0] = keys[i - 1];
-    const [t1, v1, easing = 'inOut'] = keys[i];
-    const u = ease[easing] ? ease[easing]((t - t0) / (t1 - t0)) : ease.inOut((t - t0) / (t1 - t0));
-    return interp(v0, v1, u);
-  }
-
-  function channel(tracks, channel, t) {
-    const keys = tracks[channel];
-    return keys ? sample(keys, t) : undefined;
+    const [t1, v1, easing = 'linear'] = keys[i];
+    if (near(v0, v1)) return v0;
+    const u = (t - t0) / (t1 - t0);
+    return interp(v0, v1, (ease[easing] || ease.linear)(clamp(u)));
   }
 
   function pathFrom(values) {
     return `M${values[0].toFixed(2)} ${values[1].toFixed(2)}C${values[2].toFixed(2)} ${values[3].toFixed(2)},${values[4].toFixed(2)} ${values[5].toFixed(2)},${values[6].toFixed(2)} ${values[7].toFixed(2)}`;
   }
+
+  function transformString(x, y, s) {
+    let out = `translate(${(x ?? 0).toFixed(2)} ${(y ?? 0).toFixed(2)})`;
+    if (s !== undefined) out += ` scale(${s.toFixed(4)})`;
+    return out;
+  }
+
+  /* Build a registry once. Static channels are written a single time at init;
+     only channels whose keyframes actually change are updated per frame, and
+     even then the DOM is touched only when the sampled value changes. */
+  const tracked = [];
+  for (const el of trackEls) {
+    const def = spec.tracks[el.dataset.track];
+    if (!def) continue;
+    const channels = Object.entries(def).map(([name, keys]) => ({
+      name,
+      keys,
+      animated: keys.length > 1 && keys.some(key => !near(key[1], keys[0][1])),
+    }));
+    const get = name => channels.find(channel => channel.name === name);
+    const entry = { el, moving: false, lastTransform: null, lastO: null, lastD: null, vars: [] };
+
+    for (const name of ['x', 'y', 's']) {
+      const channel = get(name);
+      if (!channel) continue;
+      entry[name] = channel;
+      if (channel.animated) entry.moving = true;
+      else channel.value = channel.keys[0][1];
+    }
+    if ((entry.x || entry.y || entry.s) && !entry.moving) {
+      const str = transformString(entry.x?.value, entry.y?.value, entry.s?.value);
+      el.setAttribute('transform', str);
+      entry.lastTransform = str;
+    }
+
+    const opacity = get('o');
+    if (opacity) {
+      entry.o = opacity;
+      if (!opacity.animated) el.style.opacity = Number(opacity.keys[0][1]).toFixed(3);
+    }
+    const d = get('d');
+    if (d) {
+      entry.d = d;
+      if (!d.animated) el.setAttribute('d', pathFrom(d.keys[0][1]));
+    }
+    for (const channel of channels) {
+      if (['x', 'y', 's', 'o', 'd'].includes(channel.name)) continue;
+      if (channel.animated) entry.vars.push(channel);
+      else el.style.setProperty(`--${channel.name}`, Number(channel.keys[0][1]).toFixed(3));
+    }
+    tracked.push(entry);
+  }
+
+  const pulses = pulseEls.map(el => {
+    const pulse = spec.pulses.find(item => item.path === el.dataset.pulse);
+    return { el, pulse, d: spec.tracks[pulse.path].d[0][1], active: false };
+  });
+  const glints = glintEls.map(el => ({ el, glint: spec.glints[Number(el.dataset.glint)], active: false }));
 
   function cubicPoint(d, u) {
     const [x0, y0, x1, y1, x2, y2, x3, y3] = d;
@@ -61,63 +118,87 @@
     return [a * x0 + b * x1 + c * x2 + e * x3, a * y0 + b * y1 + c * y2 + e * y3];
   }
 
-  function setTransform(el, x, y, s) {
-    el.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${s.toFixed(4)})`);
+  function paintTrack(entry, t) {
+    const { el } = entry;
+    if (entry.moving) {
+      const x = entry.x ? (entry.x.animated ? sample(entry.x.keys, t) : entry.x.value) : undefined;
+      const y = entry.y ? (entry.y.animated ? sample(entry.y.keys, t) : entry.y.value) : undefined;
+      const s = entry.s ? (entry.s.animated ? sample(entry.s.keys, t) : entry.s.value) : undefined;
+      const str = transformString(x, y, s);
+      if (str !== entry.lastTransform) {
+        entry.lastTransform = str;
+        el.setAttribute('transform', str);
+      }
+    }
+    if (entry.o && entry.o.animated) {
+      const str = Number(sample(entry.o.keys, t)).toFixed(3);
+      if (str !== entry.lastO) {
+        entry.lastO = str;
+        el.style.opacity = str;
+      }
+    }
+    if (entry.d && entry.d.animated) {
+      const str = pathFrom(sample(entry.d.keys, t));
+      if (str !== entry.lastD) {
+        entry.lastD = str;
+        el.setAttribute('d', str);
+      }
+    }
+    for (const channel of entry.vars) {
+      const str = Number(sample(channel.keys, t)).toFixed(3);
+      if (str !== channel.last) {
+        channel.last = str;
+        el.style.setProperty(`--${channel.name}`, str);
+      }
+    }
   }
 
-  function paintTrack(el, tracks, t) {
-    const id = el.dataset.track;
-    const x = channel(tracks, 'x', t);
-    const y = channel(tracks, 'y', t);
-    const s = channel(tracks, 's', t);
-    if (x !== undefined || y !== undefined || s !== undefined) {
-      el.setAttribute('transform', `translate(${(x ?? 0).toFixed(2)} ${(y ?? 0).toFixed(2)}) scale(${(s ?? 1).toFixed(4)})`);
-    }
-    const o = channel(tracks, 'o', t);
-    if (o !== undefined) el.style.opacity = o.toFixed(3);
-    const d = channel(tracks, 'd', t);
-    if (d !== undefined) el.setAttribute('d', pathFrom(d));
-    for (const key of Object.keys(tracks)) {
-      if (key === 'x' || key === 'y' || key === 's' || key === 'o' || key === 'd') continue;
-      el.style.setProperty(`--${key}`, channel(tracks, key, t).toFixed(3));
-    }
-  }
-
+  let lastCamera = '';
   function paintCamera(t) {
     const x = sample(spec.camera.x, t);
     const y = sample(spec.camera.y, t);
     const s = sample(spec.camera.s, t);
-    cameraEl.setAttribute('transform', `translate(320 215) scale(${s.toFixed(4)}) translate(${(-x).toFixed(2)} ${(-y).toFixed(2)})`);
+    const str = `translate(320 215) scale(${s.toFixed(4)}) translate(${(-x).toFixed(2)} ${(-y).toFixed(2)})`;
+    if (str !== lastCamera) {
+      lastCamera = str;
+      cameraEl.setAttribute('transform', str);
+    }
   }
 
   function paintPulses(t) {
-    const wires = spec.tracks;
-    for (const el of pulseEls) {
-      const pulse = spec.pulses.find(p => p.path === el.dataset.pulse);
-      const d = wires[pulse.path].d[0][1];
+    for (const item of pulses) {
+      const { el, pulse, d } = item;
       const u = clamp((t - pulse.from) / (pulse.to - pulse.from));
       if (u <= 0 || u >= 1) {
-        el.style.opacity = '0';
+        if (item.active) {
+          el.style.opacity = '0';
+          item.active = false;
+        }
         continue;
       }
       const [x, y] = cubicPoint(d, u);
       el.setAttribute('cx', x.toFixed(2));
       el.setAttribute('cy', y.toFixed(2));
       el.style.opacity = Math.pow(Math.sin(Math.PI * u), .45).toFixed(3);
+      item.active = true;
     }
   }
 
   function paintGlints(t) {
-    for (const el of glintEls) {
-      const glint = spec.glints[Number(el.dataset.glint)];
+    for (const item of glints) {
+      const { el, glint } = item;
       const u = clamp((t - glint.from) / (glint.to - glint.from));
       if (u <= 0 || u >= 1) {
-        el.style.opacity = '0';
+        if (item.active) {
+          el.style.opacity = '0';
+          item.active = false;
+        }
         continue;
       }
       el.setAttribute('cx', mix(glint.x1, glint.x2, u).toFixed(2));
       el.setAttribute('cy', mix(glint.y1, glint.y2, u).toFixed(2));
       el.style.opacity = Math.sin(Math.PI * u).toFixed(3);
+      item.active = true;
     }
   }
 
@@ -153,16 +234,14 @@
   let previous = null;
 
   function draw() {
-    paintCamera(elapsed);
-    for (const el of trackEls) {
-      const tracks = spec.tracks[el.dataset.track];
-      if (tracks) paintTrack(el, tracks, elapsed);
-    }
-    paintPulses(elapsed);
-    paintGlints(elapsed);
-    paintCaption(elapsed);
-    range.value = elapsed.toFixed(2);
-    range.style.setProperty('--film-progress', `${(elapsed / duration) * 100}%`);
+    const t = Math.min(duration, Math.max(0, elapsed));
+    paintCamera(t);
+    for (const entry of tracked) paintTrack(entry, t);
+    paintPulses(t);
+    paintGlints(t);
+    paintCaption(t);
+    range.value = t.toFixed(2);
+    range.style.setProperty('--film-progress', `${(t / duration) * 100}%`);
   }
 
   let inView = true;

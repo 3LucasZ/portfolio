@@ -1,5 +1,5 @@
 import { access, cp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { collections, experience, latency, layout, profile, projects } from './content.mjs';
+import { collections, education, experience, latency, layout, profile, projects } from './content.mjs';
 import { stackTitle, stackTour, stackWalkthrough } from './stack/tour.mjs';
 import { filmPage } from './stack/film.mjs';
 
@@ -22,7 +22,7 @@ const get = slug => projects.find(project => project.slug === slug);
 const work = project => `work/${project.slug}/`;
 const collectionPath = collection => `collections/${collection.slug}/`;
 const homeTitle = 'Lucas Zheng | Systems & AI Infrastructure';
-const homeDescription = 'Lucas Zheng, a UC Berkeley computer science student building systems, AI infrastructure, and creative tools.';
+const homeDescription = 'Lucas Zheng, a UC Berkeley computer science student interested in building efficient systems across the computing stack.';
 const publicURL = path => new URL(path, base).href;
 
 function makeView(route) {
@@ -161,6 +161,70 @@ function pipelineVisual() {
   </svg>`;
 }
 
+function compilerVisual() {
+  return `<svg class="work-svg" viewBox="0 0 360 132" role="img" aria-label="ChocoPy source code lowered through a typed abstract syntax tree into RV32I assembly">
+    <text class="visual-label" x="8" y="16">ChocoPy</text>
+    <text class="visual-code" x="8" y="44" xml:space="preserve">def add(a: int,</text>
+    <text class="visual-code" x="8" y="58" xml:space="preserve">    b: int) -&gt; int:</text>
+    <text class="visual-code" x="8" y="72" xml:space="preserve">    return a + b</text>
+    <path class="visual-arrow" d="M112 58H138M132 53L138 58L132 63"/>
+    <text class="visual-label" x="184" y="16" text-anchor="middle">Typed AST</text>
+    <path class="visual-ast-line" d="M178 61L163 87M190 61L205 87"/>
+    <circle class="visual-node" cx="184" cy="52" r="13"/>
+    <text class="visual-ast-text" x="184" y="57" text-anchor="middle">+</text>
+    <circle class="visual-node" cx="158" cy="98" r="11"/>
+    <text class="visual-ast-text" x="158" y="103" text-anchor="middle">a</text>
+    <circle class="visual-node" cx="210" cy="98" r="11"/>
+    <text class="visual-ast-text" x="210" y="103" text-anchor="middle">b</text>
+    <path class="visual-arrow" d="M232 58H258M252 53L258 58L252 63"/>
+    <text class="visual-label" x="302" y="16" text-anchor="middle">RV32I</text>
+    <text class="visual-code" x="262" y="50">add a0, a0, a1</text>
+    <text class="visual-code" x="262" y="66">jalr zero, ra, 0</text>
+  </svg>`;
+}
+
+function compilerFigure() {
+  return `<figure class="media-figure compiler-figure">
+    <div class="compiler-panel">
+      <p class="eyebrow">Compiler pipeline</p>
+      <ol class="compiler-stages">
+        <li><span>01</span><strong>Lexing</strong></li>
+        <li><span>02</span><strong>Parsing</strong></li>
+        <li><span>03</span><strong>Semantic analysis</strong></li>
+        <li><span>04</span><strong>Type inference</strong></li>
+        <li><span>05</span><strong>RISC-V codegen</strong></li>
+      </ol>
+      <div class="compiler-artifacts">
+        <div class="artifact">
+          <span class="artifact-label">ChocoPy</span>
+          <pre><code>def add(a: int, b: int) -&gt; int:
+    return a + b</code></pre>
+        </div>
+        <div class="artifact artifact-tree">
+          <span class="artifact-label">Typed AST</span>
+          <svg viewBox="0 0 180 150" role="img" aria-label="Syntax tree for a plus b">
+            <path d="M82 57L57 92M98 57L123 92" stroke="#718a77" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <circle cx="90" cy="42" r="21" fill="#f0e7d2" stroke="#456250" stroke-width="1.6"/>
+            <text x="90" y="50" text-anchor="middle">+</text>
+            <circle cx="52" cy="112" r="18" fill="#f0e7d2" stroke="#456250" stroke-width="1.6"/>
+            <text x="52" y="119" text-anchor="middle">a</text>
+            <circle cx="128" cy="112" r="18" fill="#f0e7d2" stroke="#456250" stroke-width="1.6"/>
+            <text x="128" y="119" text-anchor="middle">b</text>
+            <text class="artifact-type" x="36" y="145" text-anchor="middle">int</text>
+            <text class="artifact-type" x="146" y="145" text-anchor="middle">int</text>
+          </svg>
+        </div>
+        <div class="artifact">
+          <span class="artifact-label">RV32I</span>
+          <pre><code>add a0, a0, a1
+jalr zero, ra, 0</code></pre>
+        </div>
+      </div>
+    </div>
+    <figcaption>Example lowering: a typed syntax tree for <code>a + b</code> becomes two RV32I instructions. The compiler implements lexing, parsing, semantic analysis, type inference, and RISC-V code generation.</figcaption>
+  </figure>`;
+}
+
 function workVisual(view, project) {
   if (project.slug === 'canny') return `<figure class="work-visual work-visual--perf">
       ${speedupChart()}
@@ -169,6 +233,10 @@ function workVisual(view, project) {
   if (project.slug === 'alexnet') return `<figure class="work-visual">
       ${tensorVisual()}
       <figcaption>Input tile × kernel · FC1 weight tile 128 → 512</figcaption>
+    </figure>`;
+  if (project.slug === 'chocopy') return `<figure class="work-visual">
+      ${compilerVisual()}
+      <figcaption>ChocoPy source → typed AST → RV32I assembly</figcaption>
     </figure>`;
   if (project.slug === 'risc-v') return `<figure class="work-visual">
       ${pipelineVisual()}
@@ -181,7 +249,7 @@ function profilePlate(view) {
   return `<figure class="media-figure profile-plate">
     <div class="profile-panel">
       <div class="profile-copy">
-        <p class="eyebrow">Relative execution time · CS 152 Lab 5</p>
+        <p class="eyebrow">Relative execution time</p>
         <div class="profile-metric"><strong>6.25×</strong><span>faster than the supplied baseline</span></div>
         ${speedupChart()}
         <p class="profile-note">APerf and per-stage timers guided a separable Gaussian blur, tangent-threshold direction checks, and OpenMP parallelism across rows.</p>
@@ -191,7 +259,7 @@ function profilePlate(view) {
         <span class="profile-art-label">Canny edge output · Lake Tahoe test image</span>
       </div>
     </div>
-    <figcaption>Relative execution time of the course benchmark on a four-core Arm Graviton3 CPU. The image panel shows the detector’s edge output on a test photograph.</figcaption>
+    <figcaption>Relative execution time of the benchmark on a four-core Arm Graviton3 CPU. The image panel shows the detector’s edge output on a test photograph.</figcaption>
   </figure>`;
 }
 
@@ -241,6 +309,7 @@ function media(view, item, label) {
   switch (item.type) {
     case 'comparison': return compare(view, item, label, true);
     case 'profile': return profilePlate(view);
+    case 'compiler': return compilerFigure();
     case 'benchmark': return benchmark();
     case 'layout': return processor(view);
     case 'flow': return diagram(item, 'request-flow');
@@ -262,7 +331,7 @@ function home(view) {
           <p class="eyebrow">${escape(project.category)}</p>
           <h3>${escape(project.title)}${arrow()}</h3>
           ${project.subtitle ? `<p class="work-subtitle">${escape(project.subtitle)}</p>` : ''}
-          ${project.rowMetric ? `<p class="work-metric"><strong>${escape(project.rowMetric.value)}</strong>${project.rowMetric.unit ? `<small>${escape(project.rowMetric.unit)}</small>` : ''}<span${project.rowMetric.unit ? ' class="work-metric-label"' : ''}>${escape(project.rowMetric.label)}</span></p>` : ''}
+          ${project.rowMetric ? `<p class="work-metric"><strong>${escape(project.rowMetric.value)}</strong>${project.rowMetric.unit ? `<small>${escape(project.rowMetric.unit)}</small>` : ''}<span${project.rowMetric.unit || project.rowMetric.block ? ' class="work-metric-label"' : ''}>${escape(project.rowMetric.label)}</span></p>` : ''}
           <p class="work-desc">${escape(project.description)}</p>
           <span class="work-link">Read case study${arrow()}</span>
         </div>
@@ -320,6 +389,21 @@ function home(view) {
       </article>`).join('')}</div>
     </section>
 
+    <section class="editorial-section experience education" id="education">
+      <h2>Education</h2>
+      <div class="experience-list">
+        <article class="experience-row education-row">
+          <div><h3><a class="org-link" href="${escape(education.url)}" target="_blank" rel="noopener">${escape(education.school)}</a></h3><p>${escape(education.degree)}</p><span class="role-date">${escape(education.period)}</span><p class="education-gpa"><strong>${escape(education.gpa)}</strong></p></div>
+        </article>
+        <div class="coursework">
+          <div class="coursework-groups">${education.coursework.map(group => `<div class="coursework-group">
+            <h4>${escape(group.group)}</h4>
+            <ul>${group.courses.map(([code, name]) => `<li><span>${escape(code)}</span>${escape(name)}</li>`).join('')}</ul>
+          </div>`).join('')}</div>
+        </div>
+      </div>
+    </section>
+
     <section class="editorial-section work" id="work">
       <h2>Selected work</h2>
       <div class="experience-list">${systems.map(projectRow).join('')}</div>
@@ -333,8 +417,6 @@ function home(view) {
 }
 
 function projectPage(view, project) {
-  const siblings = projects.filter(item => item !== project);
-  const next = projects[projects.indexOf(project) + 1] || siblings[0];
   return `<main id="main" class="wrap case">
     <div class="case-top">${view.ref('index.html#work', 'Selected work', 'back-link', '←')}</div>
     <header class="case-heading">
@@ -346,7 +428,7 @@ function projectPage(view, project) {
       </div>
       <div class="case-meta">
         ${project.metric ? `<div class="case-metric"><strong>${escape(project.metric[0])}</strong><span>${escape(project.metric[1])}</span></div>` : ''}
-        <p>${escape(project.context)}</p><p>${escape(project.stack)}</p>
+        ${project.context ? `<p>${escape(project.context)}</p>` : ''}<p>${escape(project.stack)}</p>
         ${project.links.length ? `<div class="case-links">${project.links.map(([label, url]) => view.ref(url, label, 'text-link', '↗')).join('')}</div>` : ''}
       </div>
     </header>
@@ -359,7 +441,6 @@ function projectPage(view, project) {
       ${project.sections.map(section => `<section class="case-section"><h2>${escape(section.title)}</h2><p>${escape(section.text)}</p></section>`).join('')}
     </div>
     ${project.gallery ? `<div class="case-gallery">${project.gallery.map(item => photo(view, item)).join('')}</div>` : ''}
-    <a class="next-project" href="${view.href(work(next))}"><span class="eyebrow">Next project</span><strong>${escape(next.title)}</strong>${arrow()}</a>
   </main>`;
 }
 
