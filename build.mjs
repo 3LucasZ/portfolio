@@ -35,7 +35,11 @@ const [siteCss, stackCss, filmCss, siteJs, filmJs] = await Promise.all([
 ]);
 const rebaseCss = (css, prefix) => css.replace(/url\((["']?)assets\//g, `url($1${prefix}assets/`);
 const inlineScript = js => js.replace(/<\/script/gi, '<\\/script');
-const diagramFiles = ['fc1-weight-tiling.svg', 'conv1-patch-packing.svg', 'conv1-border-padding.svg', 'conv2-spatial-tiling.svg'];
+const diagramFiles = [
+  'fc1-weight-tiling.svg', 'conv1-patch-packing.svg', 'conv1-border-padding.svg', 'conv2-spatial-tiling.svg',
+  'canny-stage-breakdown.svg', 'canny-separable-gaussian.svg', 'canny-boundary-specialization.svg', 'canny-gradient-direction.svg',
+  'canny-row-buffer.svg', 'canny-openmp-rows.svg', 'canny-speedup-milestones.svg',
+];
 const diagrams = Object.fromEntries(await Promise.all(diagramFiles.map(async name => [name, await sourceFile('diagrams/' + name)])));
 
 function makeView(route) {
@@ -110,11 +114,12 @@ function compare(view, item, label, eager = false) {
   </figure>`;
 }
 
-function speedupChart() {
-  const rows = [['Baseline', 100, '100%', ''], ['Optimized', 16, '16%', 'is-opt']];
-  return `<div class="perf-chart">
-      <div class="perf-head"><span>Relative execution time</span><span>lower is better</span></div>
-      ${rows.map(([label, width, value, cls]) => `<div class="perf-row"><span class="perf-label">${label}</span><span class="perf-track" aria-hidden="true"><i class="${cls}" style="--w:${width}%"></i></span><span class="perf-value">${value}</span></div>`).join('')}
+function cannyCardChart(project) {
+  const { title, note, rows } = project.cardChart;
+  const max = Math.max(...rows.map(([, value]) => value));
+  return `<div class="perf-chart perf-chart--workloads">
+      <div class="perf-head"><span>${escape(title)}</span><span>${escape(note)}</span></div>
+      ${rows.map(([label, value]) => `<div class="perf-row"><span class="perf-label">${escape(label)}</span><span class="perf-track" aria-hidden="true"><i${value === max ? ' class="is-opt"' : ''} style="--w:${(value / max * 100).toFixed(1)}%"></i></span><span class="perf-value">${value.toFixed(3)}×</span></div>`).join('')}
     </div>`;
 }
 
@@ -241,7 +246,7 @@ jalr zero, ra, 0</code></pre>
 
 function workVisual(view, project) {
   if (project.slug === 'canny') return `<figure class="work-visual work-visual--perf">
-      ${speedupChart()}
+      ${cannyCardChart(project)}
       <figcaption>Four-core Arm CPU · APerf-guided</figcaption>
     </figure>`;
   if (project.slug === 'alexnet') return `<figure class="work-visual">
@@ -256,24 +261,6 @@ function workVisual(view, project) {
       <figcaption>Verilog core · placed and routed in SkyWater 130 nm</figcaption>
     </figure>`;
   return '';
-}
-
-function profilePlate(view) {
-  return `<figure class="media-figure profile-plate">
-    <div class="profile-panel">
-      <div class="profile-copy">
-        <p class="eyebrow">Relative execution time</p>
-        <div class="profile-metric"><strong>6.25×</strong><span>faster than the supplied baseline</span></div>
-        ${speedupChart()}
-        <p class="profile-note">APerf and per-stage timers guided a separable Gaussian blur, tangent-threshold direction checks, and OpenMP parallelism across rows.</p>
-      </div>
-      <div class="profile-art">
-        ${view.img('projects/tahoe-edges.webp', 'Canny edge output of a Lake Tahoe photograph', { eager: true })}
-        <span class="profile-art-label">Canny edge output · Lake Tahoe test image</span>
-      </div>
-    </div>
-    <figcaption>Relative execution time of the benchmark on a four-core Arm Graviton3 CPU. The image panel shows the detector’s edge output on a test photograph.</figcaption>
-  </figure>`;
 }
 
 function diagram(item, name, compact = false) {
@@ -321,7 +308,6 @@ function processor(view) {
 function media(view, item, label) {
   switch (item.type) {
     case 'comparison': return compare(view, item, label, true);
-    case 'profile': return profilePlate(view);
     case 'compiler': return compilerFigure();
     case 'layout': return processor(view);
     case 'flow': return diagram(item, 'request-flow');
@@ -449,54 +435,93 @@ function profilerShot(view, shot) {
   </figure>`;
 }
 
-function alexnetStudy(view, item) {
-  return `<article class="study" id="${escape(item.id)}">
+function studySection(view, item) {
+  const diagrams = item.diagrams || (item.diagram ? [item.diagram] : []);
+  const diagramMarkup = diagrams.map(diagram => `<figure class="study-diagram">
+      <div class="study-diagram-frame">${inlineDiagram(diagram.file, diagram.alt)}</div>
+      <figcaption>${escape(diagram.caption)}<span class="diagram-hint">Swipe sideways to explore the diagram.</span></figcaption>
+    </figure>`).join('');
+  const profilerLabel = item.profiler?.label || 'Neuron Explorer captures';
+  const profilerMarkup = item.profiler ? `<section class="study-profiler" aria-label="${escape(profilerLabel)}">
+      <div class="profiler-head">
+        <h3>${escape(profilerLabel)}</h3>
+        <p>${escape(item.profiler.lead || 'Original captures at their supplied zoom. Read the labeled timings; bar widths are not on a common time axis.')}</p>
+      </div>
+      <div class="profiler-shots">${item.profiler.shots.map(shot => profilerShot(view, shot)).join('')}</div>
+      ${item.profiler.note ? `<p class="profiler-note">${escape(item.profiler.note)}</p>` : ''}
+    </section>` : '';
+  const content = item.order === 'profiler-first' ? profilerMarkup + diagramMarkup : diagramMarkup + profilerMarkup;
+  return `<article class="study"${item.id ? ` id="${escape(item.id)}"` : ''}>
     <div class="study-grid">
       <header class="study-title">
-        <p class="study-kicker"><span>${escape(item.index)}</span>${escape(item.kicker)}</p>
+        <p class="study-kicker">${item.index ? `<span>${escape(item.index)}</span>` : ''}${escape(item.kicker)}</p>
         <h2>${escape(item.title)}</h2>
-        <p class="study-outcome"><strong>${escape(item.outcome.value)}</strong><span>${escape(item.outcome.label)}</span></p>
+        ${item.outcome ? `<p class="study-outcome"><strong>${escape(item.outcome.value)}</strong><span>${escape(item.outcome.label)}</span></p>` : ''}
         <p class="study-lede">${escape(item.lede)}</p>
       </header>
       <div class="study-prose">
         ${item.points.map(([label, text]) => `<p><strong class="run-in">${escape(label)}.</strong> ${escape(text)}</p>`).join('')}
       </div>
     </div>
-    <figure class="study-diagram">
-      <div class="study-diagram-frame">${inlineDiagram(item.diagram.file, item.diagram.alt)}</div>
-      <figcaption>${escape(item.diagram.caption)}<span class="diagram-hint">Swipe the diagram sideways to see both panels.</span></figcaption>
-    </figure>
-    <section class="study-profiler" aria-label="Neuron Explorer captures">
-      <div class="profiler-head">
-        <h3>Neuron Explorer captures</h3>
-        <p>Original captures at their supplied zoom. Read the labeled timings; bar widths are not on a common time axis.</p>
-      </div>
-      <div class="profiler-shots">${item.profiler.shots.map(shot => profilerShot(view, shot)).join('')}</div>
-      ${item.profiler.note ? `<p class="profiler-note">${escape(item.profiler.note)}</p>` : ''}
-    </section>
+    ${content}
   </article>`;
 }
 
-function alexnetArticle(view, project) {
-  const { overview, studies, failed } = project;
+function finalSection(final) {
+  const max = Math.max(...final.rows.map(([, value]) => value));
+  return `<section class="study study-final" id="final-results">
+    <div class="study-grid">
+      <header class="study-title">
+        <p class="study-kicker">${escape(final.kicker)}</p>
+        <h2>${escape(final.title)}</h2>
+        <p class="study-outcome"><strong>${escape(final.outcome.value)}</strong><span>${escape(final.outcome.label)}</span></p>
+        <p class="study-lede">${escape(final.lede)}</p>
+      </header>
+      <div class="study-prose">
+        ${final.points.map(([label, text]) => `<p><strong class="run-in">${escape(label)}.</strong> ${escape(text)}</p>`).join('')}
+      </div>
+    </div>
+    <figure class="study-diagram final-chart">
+      <div class="study-diagram-frame final-chart-frame">
+        <div class="final-chart-head">
+          <p class="final-chart-title">${escape(final.chartTitle)}</p>
+          <p class="final-chart-sub">${escape(final.chartSub)}</p>
+        </div>
+        <ol class="final-bars" aria-label="Speedup by workload">
+          ${final.rows.map(([name, value]) => `<li${value === max ? ' class="is-peak"' : ''}><span class="final-id">${escape(name)}</span><span class="final-track" aria-hidden="true"><i style="--w:${(value / max * 100).toFixed(2)}%"></i></span><span class="final-value">${value.toFixed(3)}×</span></li>`).join('')}
+        </ol>
+        <div class="final-foot">
+          <span>Geometric mean: <strong>${escape(final.geometric)}</strong></span>
+        </div>
+      </div>
+      <figcaption>${escape(final.caption)}</figcaption>
+    </figure>
+  </section>`;
+}
+
+function studyArticle(view, project) {
+  const { overview, profiling, studies, failed, closing, final, compare: comparison, output } = project;
+  const unit = overview.endToEnd.unit ? `<small>${escape(overview.endToEnd.unit)}</small>` : '';
   return `<div class="case-article alex-article">
     <section class="alex-overview">
       <div class="alex-overview-copy">
         <p class="alex-lede">${escape(overview.lede)}</p>
         <p class="alex-note">${escape(overview.note)}</p>
       </div>
-      <aside class="alex-summary" aria-label="Measured results">
-        <p class="eyebrow">End-to-end benchmark</p>
-        <p class="alex-e2e"><strong>${escape(overview.endToEnd.value)}<small>${escape(overview.endToEnd.unit)}</small></strong><span>${escape(overview.endToEnd.label)}</span></p>
+      <aside class="alex-summary" aria-label="${escape(overview.summaryLabel || 'Measured results')}">
+        <p class="eyebrow">${escape(overview.primaryLabel || 'End-to-end benchmark')}</p>
+        <p class="alex-e2e"><strong>${escape(overview.endToEnd.value)}${unit}</strong><span>${escape(overview.endToEnd.label)}</span></p>
         <p class="alex-e2e-detail">${escape(overview.endToEnd.detail)}</p>
         <div class="alex-kernels">
-          <p class="eyebrow">Individual kernel measurements</p>
+          <p class="eyebrow">${escape(overview.secondaryLabel || 'Individual kernel measurements')}</p>
           <ul>${overview.kernels.map(([name, time]) => `<li><span>${escape(name)}</span><strong>${escape(time)}</strong></li>`).join('')}</ul>
           <p class="alex-kernels-note">${escape(overview.kernelsNote)}</p>
         </div>
       </aside>
     </section>
-    ${studies.map(item => alexnetStudy(view, item)).join('')}
+    ${profiling ? studySection(view, profiling) : ''}
+    ${studies.map(item => studySection(view, item)).join('')}
+    ${closing ? studySection(view, closing) : ''}
     ${failed ? `<section class="study study-failed" id="negative-results">
       <div class="study-grid">
         <header class="study-title">
@@ -512,6 +537,17 @@ function alexnetArticle(view, project) {
         </article>`).join('')}</div>
       </div>
     </section>` : ''}
+    ${comparison && output ? `<section class="study study-output" id="output">
+      <div class="study-grid">
+        <header class="study-title">
+          <p class="study-kicker">${escape(output.kicker)}</p>
+          <h2>${escape(output.title)}</h2>
+          <p class="study-lede">${escape(output.lede)}</p>
+        </header>
+        <div class="study-prose">${compare(view, comparison, 'Canny edge comparison')}</div>
+      </div>
+    </section>` : ''}
+    ${final ? finalSection(final) : ''}
   </div>`;
 }
 
@@ -536,7 +572,7 @@ function projectPage(view, project) {
       ${project.diagram ? diagram(project.diagram, 'instruction-trace') : ''}
     </div>` : ''}
     ${project.media?.type === 'profile' ? `<div class="case-compare">${compare(view, project.media.compare, 'Canny edge comparison', true)}</div>` : ''}
-    ${project.overview ? alexnetArticle(view, project) : `<div class="case-article">
+    ${project.overview ? studyArticle(view, project) : `<div class="case-article">
       ${project.sections.map(section => `<section class="case-section"><h2>${escape(section.title)}</h2><p>${escape(section.text)}</p></section>`).join('')}
     </div>`}
     ${project.gallery ? `<div class="case-gallery">${project.gallery.map(item => photo(view, item)).join('')}</div>` : ''}
