@@ -50,14 +50,6 @@ export const kingfisherCredit = {
   license: 'https://creativecommons.org/licenses/by-sa/4.0/',
 };
 
-export const latency = {
-  label: 'AlexNet FC1 latency',
-  baseline: 539,
-  tuned: 206,
-  unit: 'µs',
-  detail: 'AWS Trainium2 · one kernel tuning experiment',
-};
-
 export const layout = {
   image: 'projects/riscv-layout.webp',
   alt: 'RISC-V floorplan with SRAM macros and the pad ring',
@@ -118,20 +110,149 @@ export const projects = [
   {
     slug: 'alexnet',
     title: 'AlexNet on Trainium2',
-    subtitle: 'AWS Trainium2 · NKI kernels',
-    category: 'Accelerator performance',
     group: 'systems',
-    description: 'Profiling and optimizing neural network kernels.',
-    stack: 'Python · Neuron Kernel Interface · Neuron Explorer',
-    metric: ['539 → 206 µs', 'FC1 kernel latency'],
+    description: 'Profiling and optimizing AlexNet neural network to run on AWS Trainium2.',
+    headerVisual: 'neuroncore',
     rowMetric: { value: '539 → 206', unit: 'µs', label: 'FC1 kernel latency' },
-    media: { type: 'benchmark' },
-    sections: [
-      { title: 'Tell compute and movement apart', text: 'Neuron Explorer showed which parts of a kernel spent time on tensor compute, vector operations, transfers, or dispatch. Increasing spatial tiling lowered full-model latency from 2.818 ms to 2.531 ms in an early correct run, while increasing HBM traffic in the convolution I profiled.' },
-      { title: 'Widen the weight tile', text: 'I widened the moving weight tile in the first fully connected layer from 128×128 to 128×512. FC1 fell from 539 µs to 206 µs in that experiment. Swapping the stationary and moving operands in a follow-up experiment performed worse.' },
-      { title: 'Reduce packing overhead', text: 'Reorganizing RGB patch packing across more vector lanes and zeroing padding in bulk brought the packing step from 440 µs to 70 µs across the measured iterations.' },
+    overview: {
+      lede: 'AlexNet on Trainium2 started with a profile, not a guess. The baseline forward pass ran in 2.818 ms across seventeen kernels: the kernel spans accounted for 2,013 µs, and the gaps between launches for roughly another 550 µs—about 30 µs per launch. FC1 (539 µs), RGB patch packing (440 µs), and Conv2 (217 µs) were the largest kernel spans, and the padding kernel offered a smaller, self-contained cleanup. Together they show four different limits on the same core: SBUF capacity, vector-lane utilization, tile granularity, and redundant memory traffic.',
+      note: 'All timings are rounded per-kernel measurements unless marked end-to-end; the end-to-end figure is the whole-network benchmark. Diagrams are schematics, not profiler traces. Profiler captures are original Neuron Explorer screenshots reproduced at their supplied zoom—each may be cropped or scaled independently, so compare the labeled timings, never the bar widths.',
+      endToEnd: { value: '2.817626 → 2.5305135', unit: 'ms', label: 'End-to-end network latency', detail: '10.19% lower latency · 1.113× speedup' },
+      kernels: [
+        ['FC1 weight tiling', '539 → 206 µs'],
+        ['Conv1 patch packing', '440 → 70 µs'],
+        ['Conv1 border padding', '115 → 60 µs'],
+        ['Conv2 spatial tiling', '217 → 144 µs'],
+      ],
+      kernelsNote: 'Per-kernel timings are independent measurements. They do not sum to the end-to-end change.',
+    },
+    studies: [
+      {
+        id: 'fc1-weight-tiling',
+        index: '01',
+        kicker: 'FC1 · weight tiling',
+        title: 'Widen the moving weight tile',
+        outcome: { value: '539 → 206 µs', label: 'FC1 kernel latency · 2.62× faster' },
+        lede: 'FC1 streamed a 36 MiB weight matrix in 128 × 128 chunks. Widening each moving weight tile to 128 × 512 cut matmuls and weight-tile DMA requests fourfold.',
+        points: [
+          ['Bottleneck', 'FC1 multiplies a 1 × 9,216 activation vector by a 9,216 × 1,024 weight matrix. At 36 MiB the weights do not fit in the 28 MiB SBUF, so the kernel streams them from HBM in 128 × 128 chunks against a stationary 1 × 128 input slice. Each K slice takes eight matmuls; across 72 reduction slices (9,216 / 128) that is 576 nominal matmul groups, and weight-tile DMA requests follow the same grouping. FC1 measured 539 µs.'],
+          ['Change', 'Keep the 1 × 128 input slice stationary and widen the moving weight tile to 128 × 512, grouping output features along the moving axis. A 128-element reduction slice now reaches 512 output features per matmul, so each K slice needs two matmuls instead of eight.'],
+          ['Why it helps', 'The same input slice is reused across 512 output features rather than 128, so each input load is amortized over four times as much work. Nominal matmul groups fall from 576 to 144, and weight-tile DMA requests drop in the same grouping. The tensor engine runs longer matmuls instead of many short ones.'],
+          ['Measured result', 'FC1 falls from 539 µs to 206 µs, a 2.62× kernel speedup. The reversed experiment—making the weights stationary and moving the input—measured 544 µs, so the wider moving tile stayed.'],
+        ],
+        diagram: {
+          file: 'fc1-weight-tiling.svg',
+          alt: 'Schematic comparing FC1 weight tiling before and after: eight 128-wide weight tiles (1,024 output features, 8 matmuls per K slice, 539 microseconds) become two 512-wide tiles (2 matmuls per K slice, 206 microseconds, 2.62 times faster).',
+          caption: 'Schematic, not a profiler trace. One 128-element reduction slice reaches 1,024 output features through the moving weight tile; widening it from 128 × 128 to 128 × 512 cuts matmuls per K slice from eight to two.',
+        },
+        profiler: {
+          shots: [
+            { label: 'Before', time: '539 µs', detail: 'FC1 baseline · 128 × 128 moving weight tile', image: 'projects/alexnet-profiler-fc1-before.png', size: [2048, 474], alt: 'Neuron Explorer capture of FC1 before optimization, with the header showing 539.01 µs: the GP-SIMD and Tensor tracks are busy across the span, with many short Tensor blocks.' },
+            { label: 'After', time: '206 µs', detail: 'FC1 with a 128 × 512 moving weight tile', image: 'projects/alexnet-profiler-fc1-after.png', size: [2048, 400], alt: 'Neuron Explorer capture of FC1 after widening the weight tile: the Tensor track shows fewer, longer blocks; the reported kernel time is 206 µs.' },
+          ],
+        },
+      },
+      {
+        id: 'conv1-patch-packing',
+        index: '02',
+        kicker: 'Conv1 · patch packing',
+        title: 'Pack more patches in parallel',
+        outcome: { value: '440 → 70 µs', label: 'Patch-packing kernel latency · 6.29× faster after batched zeroing' },
+        lede: 'Packing RGB patches kept only 3 of 128 SBUF partitions active. Spreading each color channel across 11 filter offsets raised that to 33 partitions and cut the kernel from 440 µs to 124 µs; batching the zeroing pass took it to 70 µs.',
+        points: [
+          ['Bottleneck', 'Conv1’s pack_rgb_patches builds an im2col matrix so the 11 × 11 × 3 filters become eighteen large matmuls. The baseline parallelized over the three color channels, keeping 3 SBUF partitions active—one per channel—and leaving 121 offset groups (11 × 11) to process in sequence. Only 3 of the 128 available partitions were in use, and packing measured 440 µs.'],
+          ['Change', 'Remap the work so each color channel keeps 11 filter offsets in contiguous SBUF partitions. The parallel axis becomes 3 channels × 11 offsets = 33 active partitions, and the remaining axis drops from 121 offset groups to 11. A follow-up batches the padded tail: the 21 padding partitions are cleared together in one operation instead of 21 separate zeroing operations.'],
+          ['Why it helps', 'Each vector operation now carries 11 filter offsets per channel instead of one, so the vector unit does more useful work per instruction and the offset loop shrinks elevenfold. The contiguous layout matters because the vector unit cannot read across SBUF partitions; gathering non-contiguous pixels with DMA was tried as an alternative and was much slower. Clearing 21 padded partitions in one pass removes the serialization of 21 separate zeroing operations.'],
+          ['Measured result', 'The layout change takes pack_rgb_patches from 440 µs to 124 µs. Batching the padding clear takes it to 70 µs—a 6.29× total speedup over the baseline. All three captures appear below.'],
+        ],
+        diagram: {
+          file: 'conv1-patch-packing.svg',
+          alt: 'Schematic of SBUF partition usage before and after: 3 active partitions of 128 (3 channels × 1 offset) across 121 offset groups at 440 microseconds becomes 33 active partitions (3 channels × 11 offsets) across 11 offset groups at 124 microseconds; batched zeroing of 21 padded partitions brings the kernel to 70 microseconds, a 6.29 times total speedup.',
+          caption: 'Schematic, not a profiler trace. Each square is one of 128 SBUF partitions; color marks the color channel. Batched zeroing clears the 21 padded partitions together.',
+        },
+        profiler: {
+          shots: [
+            { label: 'Before', time: '440 µs', detail: 'Channels parallel · 3 active partitions', image: 'projects/alexnet-profiler-pack-before.png', size: [2048, 271], alt: 'Neuron Explorer capture of pack_rgb_patches before optimization: the GP-SIMD, Sync, and Vector tracks are active across the crop; the reported kernel time is 440 µs.' },
+            { label: 'New layout', time: '124 µs', detail: '3 channels × 11 filter offsets · 33 active partitions', image: 'projects/alexnet-profiler-pack-layout.png', size: [2048, 268], alt: 'Neuron Explorer capture labeled 124.20 µs: GP-SIMD and Vector activity alternate with gaps across the kernel span.' },
+            { label: 'Batched zeroing', time: '70 µs', detail: '21 padding partitions cleared in one operation', image: 'projects/alexnet-profiler-pack-batched.png', size: [2048, 353], alt: 'Neuron Explorer capture labeled 70.26 µs: GP-SIMD, Sync, and Vector tracks show short early segments followed by one long segment.' },
+          ],
+        },
+      },
+      {
+        id: 'conv1-border-padding',
+        index: '03',
+        kicker: 'Conv1 · border padding',
+        title: 'Zero only the padded border',
+        outcome: { value: '115 → 60 µs', label: 'pad_nchw kernel latency · memset 44 → ≈1 µs' },
+        lede: 'The padding kernel cleared every element of a 228 × 228 destination before copying in a 224 × 224 image that overwrites the interior anyway. Clearing only the two-pixel border cut the memset to about 1 µs.',
+        points: [
+          ['Bottleneck', 'pad_nchw copies the 224 × 224 incoming image into a 228 × 228 destination, leaving a two-pixel zero border around it. The baseline first clears the entire destination with a memset. That memset took 44 µs of the 115 µs kernel.'],
+          ['Change', 'Clear only the border. The incoming 224 × 224 image overwrites the interior of the destination as part of the copy, so zeros are needed only in the outer two pixels on each side.'],
+          ['Why it helps', 'Zeroing touches only what the copy will not overwrite. A 228 × 228 plane contains 51,984 elements; the two-pixel border is 1,808 of them, about 3.5%. The diagram exaggerates the border for visibility, but the kernel now issues a far smaller memset.'],
+          ['Measured result', 'Memset time falls from 44 µs to about 1 µs, and the pad_nchw kernel drops from 115 µs to 60 µs.'],
+        ],
+        diagram: {
+          file: 'conv1-border-padding.svg',
+          alt: 'Schematic of Conv1 border padding before and after: before, the entire 228 × 228 destination is zeroed (44 microseconds memset, 115 microseconds kernel); after, only the two-pixel copper border is zeroed while the 224 × 224 interior is overwritten by the copy (about 1 microsecond memset, 60 microseconds kernel).',
+          caption: 'Schematic, not a profiler trace. Copper marks the region cleared by the memset; border thickness is exaggerated.',
+        },
+        profiler: {
+          shots: [
+            { label: 'Before', time: '115 µs', detail: 'Clear entire destination · memset 44 µs', image: 'projects/alexnet-profiler-pad-before.png', size: [2048, 281], alt: 'Neuron Explorer capture labeled 115.29 µs for pad_nchw: Sync is active briefly at the start and the Vector track runs almost continuously across the span.' },
+            { label: 'After', time: '60 µs', detail: 'Clear border only · memset ≈1 µs', image: 'projects/alexnet-profiler-pad-after.png', size: [2048, 294], alt: 'Neuron Explorer capture labeled 60.62 µs for pad_nchw after border-only zeroing: the Vector track runs across a shorter span with Sync active near both ends.' },
+          ],
+        },
+      },
+      {
+        id: 'conv2-spatial-tiling',
+        index: '04',
+        kicker: 'Conv2 · spatial tiling',
+        title: 'Process more spatial positions per tile',
+        outcome: { value: '217 → 144 µs', label: 'Conv2 kernel latency · 1.51× faster · HBM reads 5.2 → 5.9 MB' },
+        lede: 'Conv2 mapped only 4 of 27 output rows to each weight tile. Increasing ROWS_PER_TILE gave each tile more spatial positions to amortize weight loads and matmul instructions, cutting the kernel from 217 µs to 144 µs.',
+        points: [
+          ['Bottleneck', 'Conv2 spent 177 µs of its 217 µs span in the tensor unit, with DMA active for 95 µs of the same span. ROWS_PER_TILE was 4, so each tile covered 4 of the 27 output rows—4 × 27 = 108 spatial positions—with a weight load and matmul sequence for each tile. The loop issued many small matmuls.'],
+          ['Change', 'Increase ROWS_PER_TILE so each output-row tile covers more spatial positions. The exact new row count was not recorded in the lab notes; the larger tile in the diagram is illustrative, not a specification.'],
+          ['Why it helps', 'Each weight tile is reused across more spatial positions, amortizing weight loads and matrix-multiply instructions across a larger batch of work. The tradeoff is visible in the measurements: HBM reads rose from 5.2 MB to 5.9 MB. Caching the entire input in SBUF saved only 6 µs more, which pointed to the tensor unit rather than input traffic as the real constraint.'],
+          ['Measured result', 'Conv2 falls from 217 µs to 144 µs, a 1.51× kernel speedup. On the corresponding end-to-end benchmark the network moves from 2.817626 ms to 2.5305135 ms—10.19% lower latency, 1.113× speedup. That is a network-level measurement; the kernel’s 1.51× is not a whole-network speedup.'],
+        ],
+        diagram: {
+          file: 'conv2-spatial-tiling.svg',
+          alt: 'Schematic of Conv2 spatial tiling: before, 4 highlighted output rows cover 108 of 729 positions and take 217 microseconds with 5.2 MB of HBM reads; after, a larger tile highlights more rows and takes 144 microseconds with 5.9 MB of HBM reads, a 1.51 times kernel speedup.',
+          caption: 'Schematic, not a profiler trace. Each square is one spatial position in the 27 × 27 output plane; dark squares are the positions processed per tile. The larger tile is illustrative—the new ROWS_PER_TILE was not recorded.',
+        },
+        profiler: {
+          shots: [
+            { label: 'Baseline', time: '217 µs', detail: 'Conv2 kernel · original capture', image: 'projects/alexnet-profiler-conv2-baseline.png', size: [2048, 259], alt: 'Neuron Explorer capture of the Conv2 baseline kernel: GP-SIMD, Scalar, and Tensor tracks run across the crop; the reported kernel time is 217 µs.' },
+            { label: 'Baseline detail', time: '217 µs', detail: 'Expanded multi-engine view of the baseline', image: 'projects/alexnet-profiler-conv2-detail.png', size: [2018, 910], alt: 'Expanded multi-engine Neuron Explorer view of the Conv2 baseline: DMA, Tensor, TensorMatrix, Scalar, and GP-SIMD tracks with dense activity across the kernel.' },
+          ],
+          note: 'The supplied post-optimization Conv2 file is byte-identical to the baseline capture, so the 144 µs kernel is not shown as a separate trace here; its timing is the reported measurement from the profile notes.',
+        },
+      },
     ],
-    links: [['Lab 6 assignment', 'https://cs152.org/lab/lab6/']],
+    failed: {
+      index: '05',
+      kicker: 'Negative results',
+      title: 'What did not work',
+      lede: 'Both alternatives attacked the same bottlenecks as the successful changes. Measuring them showed why the simpler layouts won.',
+      items: [
+        {
+          context: 'FC1 · reversed operands',
+          time: '544 µs',
+          title: 'Make the weights stationary',
+          text: 'The wider moving tile won, so the next experiment reversed the roles: keep the weights stationary and move the input instead. It measured 544 µs—slightly slower than the 539 µs baseline and far behind the 206 µs wider tile—so the transpose was discarded and the wider moving tile stayed.',
+          shot: { label: 'Reversed operands', time: '544 µs', detail: 'FC1 · weights stationary, input moving', image: 'projects/alexnet-profiler-fc1-transpose.png', size: [2048, 450], alt: 'Neuron Explorer capture labeled 544.58 µs for fc1_relu with the reversed stationary and moving operands: GP-SIMD and Tensor tracks run across the span.' },
+        },
+        {
+          context: 'Conv1 patch packing · DMA gather',
+          time: '≈1,878 µs',
+          title: 'Gather patches with DMA',
+          text: 'The layout that won kept 11 filter offsets contiguous per channel because the vector unit cannot read across SBUF partitions. An alternative was to parallelize across the 121 filter offsets and gather the non-contiguous pixels with DMA. The resulting pack_rgb_patches kernel measured about 1,878 µs—more than four times the 440 µs baseline—so the contiguous 33-partition layout was the right tradeoff.',
+          shot: { label: 'DMA-gather attempt', time: '≈1,878 µs', detail: 'pack_rgb_patches · gather instead of contiguous layout', image: 'projects/alexnet-profiler-pack-gather.png', size: [2048, 296], alt: 'Neuron Explorer capture labeled 1877.80 µs for pack_rgb_patches using a DMA gather: GP-SIMD is active across most of the span with intermittent Vector activity.' },
+        },
+      ],
+    },
+    links: [],
   },
   {
     slug: 'chocopy',

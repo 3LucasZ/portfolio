@@ -1,5 +1,5 @@
 import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { collections, education, experience, latency, layout, profile, projects } from './content.mjs';
+import { collections, education, experience, layout, profile, projects } from './content.mjs';
 import { stackTitle, stackTour, stackWalkthrough } from './stack/tour.mjs';
 import { filmPage } from './stack/film.mjs';
 
@@ -35,6 +35,8 @@ const [siteCss, stackCss, filmCss, siteJs, filmJs] = await Promise.all([
 ]);
 const rebaseCss = (css, prefix) => css.replace(/url\((["']?)assets\//g, `url($1${prefix}assets/`);
 const inlineScript = js => js.replace(/<\/script/gi, '<\\/script');
+const diagramFiles = ['fc1-weight-tiling.svg', 'conv1-patch-packing.svg', 'conv1-border-padding.svg', 'conv2-spatial-tiling.svg'];
+const diagrams = Object.fromEntries(await Promise.all(diagramFiles.map(async name => [name, await sourceFile('diagrams/' + name)])));
 
 function makeView(route) {
   const prefix = '../'.repeat(route.split('/').filter(Boolean).length);
@@ -108,23 +110,6 @@ function compare(view, item, label, eager = false) {
   </figure>`;
 }
 
-function benchmark() {
-  const reduction = Math.round((1 - latency.tuned / latency.baseline) * 100);
-  return `<figure class="benchmark media-figure">
-    <div class="benchmark-panel">
-      <div class="bench-head eyebrow">${escape(latency.label)}</div>
-      <div class="bench-metric"><strong>${reduction}%</strong><span>lower latency</span></div>
-      <div class="bench-bars">
-        ${[['Baseline', latency.baseline], ['Wider tile', latency.tuned]].map(([label, value]) => `<div class="bench-row">
-          <span>${escape(label)}</span><strong>${value} ${escape(latency.unit)}</strong>
-          <div class="bar-track" aria-hidden="true"><span style="--bar:${value / latency.baseline * 100}%"></span></div>
-        </div>`).join('')}
-      </div>
-    </div>
-    <figcaption>${escape(latency.detail)}</figcaption>
-  </figure>`;
-}
-
 function speedupChart() {
   const rows = [['Baseline', 100, '100%', ''], ['Optimized', 16, '16%', 'is-opt']];
   return `<div class="perf-chart">
@@ -133,23 +118,41 @@ function speedupChart() {
     </div>`;
 }
 
-function tensorVisual() {
-  const input = ['120210', '012021', '201102', '110210', '021021', '202110'];
-  const kernel = ['2112', '1221', '2112', '1221'];
-  const iColors = ['#eae5d6', '#b6c7b3', '#2f5944'];
-  const kColors = ['#e6d8bf', '#c29a6b', '#97653c'];
-  const cells = (grid, x, y, size, gap, colors) => grid.map((row, r) =>
-    [...row].map((value, c) => `<rect x="${x + c * (size + gap)}" y="${y + r * (size + gap)}" width="${size}" height="${size}" rx="1.2" fill="${colors[+value]}" stroke="#778a74" stroke-width=".6"/>`).join('')).join('');
-  const iSize = 24, iGap = 4, ix = 14, iy = 10;
-  const kSize = 21, kGap = 4, kx = 226, ky = 44;
-  return `<svg class="work-svg" viewBox="0 0 360 204" role="img" aria-label="Diagram of an input tensor grid multiplied by a smaller kernel grid">
-    ${cells(input, ix, iy, iSize, iGap, iColors)}
-    <rect x="${ix + (iSize + iGap)}" y="${iy + (iSize + iGap)}" width="${3 * iSize + 2 * iGap}" height="${3 * iSize + 2 * iGap}" rx="2" fill="none" stroke="#9d6439" stroke-width="1.4" stroke-dasharray="3 3"/>
-    ${cells(kernel, kx, ky, kSize, kGap, kColors)}
-    <text class="visual-op" x="201" y="101" text-anchor="middle">×</text>
-    <text class="visual-label" x="${ix + 82}" y="197" text-anchor="middle">Input tensor</text>
-    <text class="visual-label" x="${kx + 48}" y="197" text-anchor="middle">Kernel</text>
-  </svg>`;
+function neuronCoreVisual() {
+  const engines = [
+    { name: 'Tensor Engine', y: 37, hot: true },
+    { name: 'Vector Engine', y: 64 },
+    { name: 'Scalar Engine', y: 91 },
+    { name: 'GPSIMD Engine', y: 118 },
+  ];
+  const head = (id, fill) => `<marker id="${id}" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="5.5" markerHeight="5.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1.2 1.2L6.8 4L1.2 6.8Z" fill="${fill}"/></marker>`;
+  return `<svg class="work-svg nc-diagram" viewBox="0 0 360 204" role="img" aria-label="Diagram of a Trainium NeuronCore: HBM connects to the SBUF buffer, which feeds Tensor, Vector, Scalar, and GPSIMD engines through sequencing queues; the Tensor, Vector, and Scalar engines write results into PSUM.">
+        <defs>${head('nc-head', '#456250')}${head('nc-head-hot', '#916034')}</defs>
+        <rect class="nc-panel" x="4" y="6" width="352" height="152" rx="2.5"/>
+        <text class="visual-label" x="14" y="20">NeuronCore</text>
+        <rect class="nc-buffer" x="14" y="31" width="58" height="112" rx="2"/>
+        <text class="nc-buffer-name" x="43" y="91" text-anchor="middle">SBUF</text>
+        <rect class="nc-buffer" x="284" y="34" width="62" height="26" rx="2"/>
+        <text class="nc-buffer-name nc-buffer-name--sm" x="315" y="51" text-anchor="middle">PSUM</text>
+        <rect class="nc-sync" x="284" y="118" width="62" height="20" rx="1.6"/>
+        <text class="nc-sync-name" x="315" y="131" text-anchor="middle">Sync Engine</text>
+        ${engines.map(({ name, y, hot }) => `<g>
+          <rect class="nc-seq" x="88" y="${y}" width="19" height="20" rx="1.4"/>
+          <text class="nc-seq-name" x="97.5" y="${y + 12.6}" text-anchor="middle">SEQ</text>
+          <rect class="nc-engine${hot ? ' is-hot' : ''}" x="109" y="${y}" width="137" height="20" rx="1.6"/>
+          <text class="nc-name${hot ? ' is-light' : ''}" x="177.5" y="${y + 13.2}" text-anchor="middle">${name}</text>
+        </g>`).join('')}
+        <path class="nc-arrow is-hot" d="M72 47H88" marker-end="url(#nc-head-hot)"/>
+        <path class="nc-arrow" d="M72 74H88" marker-start="url(#nc-head)" marker-end="url(#nc-head)"/>
+        <path class="nc-arrow" d="M72 101H88" marker-start="url(#nc-head)" marker-end="url(#nc-head)"/>
+        <path class="nc-arrow" d="M72 128H88" marker-start="url(#nc-head)" marker-end="url(#nc-head)"/>
+        <path class="nc-arrow is-hot" d="M246 47H284" marker-end="url(#nc-head-hot)"/>
+        <path class="nc-arrow" d="M246 74H300V60" marker-end="url(#nc-head)"/>
+        <path class="nc-arrow" d="M246 101H320V60" marker-end="url(#nc-head)"/>
+        <path class="nc-arrow" d="M43 143V168" marker-start="url(#nc-head)" marker-end="url(#nc-head)"/>
+        <rect class="nc-buffer" x="4" y="168" width="352" height="28" rx="2.5"/>
+        <text class="nc-buffer-name" x="180" y="186" text-anchor="middle">HBM</text>
+      </svg>`;
 }
 
 function pipelineVisual() {
@@ -242,8 +245,7 @@ function workVisual(view, project) {
       <figcaption>Four-core Arm CPU · APerf-guided</figcaption>
     </figure>`;
   if (project.slug === 'alexnet') return `<figure class="work-visual">
-      ${tensorVisual()}
-      <figcaption>Input tile × kernel · FC1 weight tile 128 → 512</figcaption>
+      ${neuronCoreVisual()}
     </figure>`;
   if (project.slug === 'chocopy') return `<figure class="work-visual">
       ${compilerVisual()}
@@ -321,7 +323,6 @@ function media(view, item, label) {
     case 'comparison': return compare(view, item, label, true);
     case 'profile': return profilePlate(view);
     case 'compiler': return compilerFigure();
-    case 'benchmark': return benchmark();
     case 'layout': return processor(view);
     case 'flow': return diagram(item, 'request-flow');
     case 'fieldhaven': return fieldhaven(view, true);
@@ -339,7 +340,7 @@ function home(view) {
   const projectRow = project => {
     if (project.group === 'systems') return `<a class="experience-row project-row work-card" href="${view.href(work(project))}">
         <div class="work-copy">
-          <p class="eyebrow">${escape(project.category)}</p>
+          ${project.category ? `<p class="eyebrow">${escape(project.category)}</p>` : ''}
           <h3>${escape(project.title)}${arrow()}</h3>
           ${project.subtitle ? `<p class="work-subtitle">${escape(project.subtitle)}</p>` : ''}
           ${project.rowMetric ? `<p class="work-metric"><strong>${escape(project.rowMetric.value)}</strong>${project.rowMetric.unit ? `<small>${escape(project.rowMetric.unit)}</small>` : ''}<span${project.rowMetric.unit || project.rowMetric.block ? ' class="work-metric-label"' : ''}>${escape(project.rowMetric.label)}</span></p>` : ''}
@@ -428,30 +429,116 @@ function home(view) {
   </main>`;
 }
 
+function inlineDiagram(file, alt) {
+  const svg = diagrams[file];
+  if (!svg) throw new Error('Unknown diagram ' + file);
+  return svg.replace(/^<svg /, () => `<svg class="study-svg" role="img" aria-label="${escape(alt)}" `);
+}
+
+function profilerShot(view, shot) {
+  const caption = [shot.label, shot.time, shot.detail].filter(Boolean).join(' · ');
+  return `<figure class="profiler-shot">
+    <a class="shot-frame" href="${view.asset(shot.image)}" data-expand data-caption="${escape(caption)}">
+      ${view.img(shot.image, shot.alt, { size: shot.size })}
+    </a>
+    <figcaption>
+      <span class="shot-label">${escape(shot.label)}</span>
+      <strong class="shot-time">${escape(shot.time)}</strong>
+      ${shot.detail ? `<span class="shot-detail">${escape(shot.detail)}</span>` : ''}
+    </figcaption>
+  </figure>`;
+}
+
+function alexnetStudy(view, item) {
+  return `<article class="study" id="${escape(item.id)}">
+    <div class="study-grid">
+      <header class="study-title">
+        <p class="study-kicker"><span>${escape(item.index)}</span>${escape(item.kicker)}</p>
+        <h2>${escape(item.title)}</h2>
+        <p class="study-outcome"><strong>${escape(item.outcome.value)}</strong><span>${escape(item.outcome.label)}</span></p>
+        <p class="study-lede">${escape(item.lede)}</p>
+      </header>
+      <div class="study-prose">
+        ${item.points.map(([label, text]) => `<p><strong class="run-in">${escape(label)}.</strong> ${escape(text)}</p>`).join('')}
+      </div>
+    </div>
+    <figure class="study-diagram">
+      <div class="study-diagram-frame">${inlineDiagram(item.diagram.file, item.diagram.alt)}</div>
+      <figcaption>${escape(item.diagram.caption)}<span class="diagram-hint">Swipe the diagram sideways to see both panels.</span></figcaption>
+    </figure>
+    <section class="study-profiler" aria-label="Neuron Explorer captures">
+      <div class="profiler-head">
+        <h3>Neuron Explorer captures</h3>
+        <p>Original captures at their supplied zoom. Read the labeled timings; bar widths are not on a common time axis.</p>
+      </div>
+      <div class="profiler-shots">${item.profiler.shots.map(shot => profilerShot(view, shot)).join('')}</div>
+      ${item.profiler.note ? `<p class="profiler-note">${escape(item.profiler.note)}</p>` : ''}
+    </section>
+  </article>`;
+}
+
+function alexnetArticle(view, project) {
+  const { overview, studies, failed } = project;
+  return `<div class="case-article alex-article">
+    <section class="alex-overview">
+      <div class="alex-overview-copy">
+        <p class="alex-lede">${escape(overview.lede)}</p>
+        <p class="alex-note">${escape(overview.note)}</p>
+      </div>
+      <aside class="alex-summary" aria-label="Measured results">
+        <p class="eyebrow">End-to-end benchmark</p>
+        <p class="alex-e2e"><strong>${escape(overview.endToEnd.value)}<small>${escape(overview.endToEnd.unit)}</small></strong><span>${escape(overview.endToEnd.label)}</span></p>
+        <p class="alex-e2e-detail">${escape(overview.endToEnd.detail)}</p>
+        <div class="alex-kernels">
+          <p class="eyebrow">Individual kernel measurements</p>
+          <ul>${overview.kernels.map(([name, time]) => `<li><span>${escape(name)}</span><strong>${escape(time)}</strong></li>`).join('')}</ul>
+          <p class="alex-kernels-note">${escape(overview.kernelsNote)}</p>
+        </div>
+      </aside>
+    </section>
+    ${studies.map(item => alexnetStudy(view, item)).join('')}
+    ${failed ? `<section class="study study-failed" id="negative-results">
+      <div class="study-grid">
+        <header class="study-title">
+          <p class="study-kicker"><span>${escape(failed.index)}</span>${escape(failed.kicker)}</p>
+          <h2>${escape(failed.title)}</h2>
+          <p class="study-lede">${escape(failed.lede)}</p>
+        </header>
+        <div class="failed-list">${failed.items.map(item => `<article class="failed-item">
+          <p class="failed-meta"><span>${escape(item.context)}</span><strong>${escape(item.time)}</strong></p>
+          <h3>${escape(item.title)}</h3>
+          <p>${escape(item.text)}</p>
+          ${profilerShot(view, item.shot)}
+        </article>`).join('')}</div>
+      </div>
+    </section>` : ''}
+  </div>`;
+}
+
 function projectPage(view, project) {
   return `<main id="main" class="wrap case">
     <div class="case-top">${view.ref('index.html#work', 'Selected work', 'back-link', '←')}</div>
     <header class="case-heading">
       <div>
-        <p class="eyebrow">${escape(project.category)}${project.status ? ` <span class="case-status">· ${escape(project.status)}</span>` : ''}</p>
+        ${project.category || project.status ? `<p class="eyebrow">${project.category ? escape(project.category) : ''}${project.status ? `${project.category ? ' ' : ''}<span class="case-status">· ${escape(project.status)}</span>` : ''}</p>` : ''}
         <h1>${escape(project.title)}</h1>
         ${project.subtitle ? `<p class="case-subtitle">${escape(project.subtitle)}</p>` : ''}
         <p class="case-description">${escape(project.description)}</p>
       </div>
-      <div class="case-meta">
-        ${project.metric ? `<div class="case-metric"><strong>${escape(project.metric[0])}</strong><span>${escape(project.metric[1])}</span></div>` : ''}
+      ${project.headerVisual === 'neuroncore' ? `<figure class="case-visual">${neuronCoreVisual()}</figure>` : `<div class="case-meta">
+        ${project.metric ? `<div class="case-metric${project.metric[0].length > 11 ? ' case-metric--long' : ''}"><strong>${escape(project.metric[0])}</strong><span>${escape(project.metric[1])}</span></div>` : ''}
         ${project.context ? `<p>${escape(project.context)}</p>` : ''}<p>${escape(project.stack)}</p>
         ${project.links.length ? `<div class="case-links">${project.links.map(([label, url]) => view.ref(url, label, 'text-link', '↗')).join('')}</div>` : ''}
-      </div>
+      </div>`}
     </header>
-    <div class="case-showcase${project.diagram ? ' case-with-diagram' : ''}">
+    ${project.media ? `<div class="case-showcase${project.diagram ? ' case-with-diagram' : ''}">
       <div class="case-hero case-${project.slug}"${project.media.type === 'layout' ? ' id="physical-layout"' : ''}>${media(view, project.media, 'Image comparison')}</div>
       ${project.diagram ? diagram(project.diagram, 'instruction-trace') : ''}
-    </div>
-    ${project.media.type === 'profile' ? `<div class="case-compare">${compare(view, project.media.compare, 'Canny edge comparison', true)}</div>` : ''}
-    <div class="case-article">
+    </div>` : ''}
+    ${project.media?.type === 'profile' ? `<div class="case-compare">${compare(view, project.media.compare, 'Canny edge comparison', true)}</div>` : ''}
+    ${project.overview ? alexnetArticle(view, project) : `<div class="case-article">
       ${project.sections.map(section => `<section class="case-section"><h2>${escape(section.title)}</h2><p>${escape(section.text)}</p></section>`).join('')}
-    </div>
+    </div>`}
     ${project.gallery ? `<div class="case-gallery">${project.gallery.map(item => photo(view, item)).join('')}</div>` : ''}
   </main>`;
 }
